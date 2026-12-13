@@ -1,4 +1,6 @@
-// Class order matches EmotiEffLib 1.1.1 enet_b0_8_best_vgaf exactly.
+export const FER_MODEL_NAME = "emotions_rafdb" as const;
+
+// Stable LMS vocabulary. RAF-DB maps Angry/Happy/Sad and always sets Contempt to 0.
 export const EMOTIONS = [
   "Anger", "Contempt", "Disgust", "Fear", "Happiness", "Neutral", "Sadness", "Surprise",
 ] as const;
@@ -10,7 +12,8 @@ type PredictionMetadata = {
   timestamp: string;
   latency_ms: number;
   face_count: number;
-  model: "enet_b0_8_best_vgaf";
+  // Preserve the identifier on historical samples; live responses require FER_MODEL_NAME.
+  model: typeof FER_MODEL_NAME | "enet_b0_8_best_vgaf";
   detector: "haar" | "mediapipe";
 };
 

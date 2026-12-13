@@ -1,4 +1,4 @@
-"""HTTP/error contracts plus optional inference with the real local ONNX weights."""
+"""HTTP/error contracts plus optional inference with the real local RAF-DB checkpoint."""
 
 import os
 import unittest
@@ -44,6 +44,8 @@ class APIContractTests(unittest.TestCase):
             body = self.client.get("/health").json()
             self.assertEqual(body["labels"], list(LABELS))
             self.assertEqual(body["model"], MODEL_NAME)
+            self.assertEqual(body["model_classes"], ["Angry", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"])
+            self.assertEqual((body["engine"], body["device"]), ("pytorch", "cpu"))
         self.factory.assert_called_once()
 
     def test_no_face_is_not_neutral(self):
@@ -127,6 +129,12 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(result.emotion)
         self.pipeline.recognizer.predict_emotions.assert_not_called()
 
+    def test_unsupported_contempt_is_invalid(self):
+        self.pipeline.recognizer.predict_emotions.return_value = (["Contempt"], np.array([[0, 1, 0, 0, 0, 0, 0, 0]], dtype=float))
+        result = self.pipeline.predict(jpeg())
+        self.assertEqual(result.status, "invalid_prediction")
+        self.assertIsNone(result.emotion)
+
     def test_invalid_images_and_lock_recovery(self):
         for data in (b"broken", jpeg(np.zeros((1081, 10, 3), dtype=np.uint8))):
             with self.assertRaises(ValueError):
@@ -141,7 +149,7 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(largest_face([(101, 101, 1, 1)], (100, 100, 3)))
 
 
-@unittest.skipUnless(os.getenv("FER_REAL_MODEL") == "1", "Set FER_REAL_MODEL=1 to test local ONNX weights")
+@unittest.skipUnless(os.getenv("FER_REAL_MODEL") == "1", "Set FER_REAL_MODEL=1 to test local RAF-DB checkpoint")
 class RealModelTests(unittest.TestCase):
     def test_real_model_through_http(self):
         with TestClient(create_app()) as client:

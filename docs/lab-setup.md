@@ -46,10 +46,10 @@ Prasyarat tiap PC: Windows, Python 3.11, Node.js yang sesuai proyek (disarankan 
 Sertakan model yang sama pada:
 
 ```text
-services/fer/models/enet_b0_8_best_vgaf.onnx
+services/fer/models/emotions_rafdb.pt
 ```
 
-Model binary tidak ditambahkan Git dan tidak diunduh otomatis oleh script. Jika model pada PC peneliti masih berada di cache akun Windows `.emotiefflib`, setup bisa menyalinnya ke folder model paket. Pada PC tujuan, setup menyalin model paket ke cache akun Windows karena EmotiEffLib 1.1.1 membaca lokasi tersebut. Model berbeda tidak ditimpa diam-diam; SHA-256 ditampilkan/dicatat saat setup.
+Checkpoint binary tidak ditambahkan Git dan tidak diunduh otomatis oleh script. Pipeline PyTorch CPU membaca file `.pt` langsung dari folder model paket, tanpa cache akun Windows. Model berbeda tidak ditimpa diam-diam; SHA-256 ditampilkan/dicatat saat setup dan diverifikasi launcher bila berkas checksum tersedia.
 
 Dari root `prototype-lms-skripsi`, jalankan sendiri:
 
@@ -62,12 +62,12 @@ pnpm.cmd lab:setup
 Atau tentukan interpreter dan model secara eksplisit:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-lab.ps1 -PythonExecutable "C:\path\Python311\python.exe" -ModelPath "C:\path\enet_b0_8_best_vgaf.onnx"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-lab.ps1 -PythonExecutable "C:\path\Python311\python.exe" -ModelPath "C:\path\emotions_rafdb.pt"
 ```
 
 Setup membuat `services/fer/.venv`, memasang kebutuhan Python, memasang dependensi LMS dengan lockfile, dan membangun LMS. Jika `.env.local` belum ada, template disalin; isi password peneliti sebelum membuka pengaturan. `-SkipBuild` tersedia untuk persiapan development. Instalasi paket dan build font memerlukan koneksi saat setup; script belum dijalankan atau diverifikasi pada revisi ini.
 
-Versi paket FER utama dikunci berdasarkan metadata environment yang sebelumnya digunakan: EmotiEffLib, OpenCV, ONNX, ONNX Runtime, NumPy, Pillow, Pydantic, Starlette, FastAPI, dan Uvicorn. Ini bukan klaim bahwa instalasi baru telah diuji.
+Versi paket FER utama dikunci berdasarkan metadata environment yang sebelumnya digunakan: PyTorch CPU, TorchVision CPU, timm, OpenCV, NumPy, Pillow, Pydantic, Starlette, FastAPI, dan Uvicorn. Ini bukan klaim bahwa instalasi baru telah diuji.
 
 Setelah setup selesai, jalankan sendiri:
 
@@ -81,11 +81,11 @@ Untuk development:
 pnpm.cmd lab:dev
 ```
 
-Launcher memakai interpreter dari `services/fer/.venv`, memeriksa kesamaan model paket/cache, menyalakan FER di `127.0.0.1:8000`, menunggu health endpoint, lalu menyalakan LMS di port 3000. Buka `http://localhost:3000`. `Ctrl+C` menghentikan proses yang diluncurkan script; proses lain yang sudah memakai port tidak dihentikan. Launcher memakai port standar; pengaturan URL FER saat build harus tetap `http://127.0.0.1:8000`.
+Launcher memakai interpreter dari `services/fer/.venv`, memeriksa checkpoint lokal dan checksum paket bila tersedia, menyalakan FER di `127.0.0.1:8000`, menunggu health endpoint, lalu menyalakan LMS di port 3000. Buka `http://localhost:3000`. `Ctrl+C` menghentikan proses yang diluncurkan script; proses lain yang sudah memakai port tidak dihentikan. Launcher memakai port standar; pengaturan URL FER saat build harus tetap `http://127.0.0.1:8000`.
 
 ## Membagikan ke lab
 
-Sertakan source proyek, lockfile, `config/research-allocation.json` yang sudah final, model ONNX, dan konfigurasi environment yang diperlukan. `.env.local` memuat password dan tidak dimasukkan Git. Siapkan paket untuk penggunaan lab yang Anda kelola.
+Sertakan source proyek, lockfile, `config/research-allocation.json` yang sudah final, checkpoint RAF-DB `.pt`, dan konfigurasi environment yang diperlukan. `.env.local` memuat password dan tidak dimasukkan Git. Siapkan paket untuk penggunaan lab yang Anda kelola.
 
 Jangan menyertakan `.research-data`, database antrean browser, `node_modules`, `.next`, atau `.venv` dari sesi pengembangan sebagai data responden/paket instalasi. Buat dependensi/build pada PC tujuan dengan setup. Pastikan kode aplikasi, materi, instrumen, dan berkas alokasi sama di semua PC sebelum pengambilan data.
 

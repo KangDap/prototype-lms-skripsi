@@ -17,7 +17,7 @@ const { EMOTIONS } = require("../src/features/fer/types.ts");
 const { parsePrediction } = require("../src/features/fer/client.ts");
 const { FERSession } = require("../src/features/fer/session.ts");
 
-const metadata = { schema_version: 1, model: "enet_b0_8_best_vgaf", detector: "haar", timestamp: new Date().toISOString(), latency_ms: 10, face_count: 1 };
+const metadata = { schema_version: 1, model: "emotions_rafdb", detector: "haar", timestamp: new Date().toISOString(), latency_ms: 10, face_count: 1 };
 const scores = Object.fromEntries(EMOTIONS.map((label) => [label, label === "Neutral" ? 1 : 0]));
 const ok = { ...metadata, status: "ok", face_detected: true, emotion: "Neutral", confidence: 1, probabilities: scores };
 const noFace = { ...metadata, status: "no_face", face_count: 0, face_detected: false, emotion: null, confidence: null, probabilities: null };
@@ -61,6 +61,11 @@ test("response contract accepts probabilities and keeps no_face separate from Ne
     { ...noFace, face_count: 1 }, { ...ok, probabilities: { ...scores, Anger: 1 } }]) {
     assert.throws(() => parsePrediction(value));
   }
+});
+
+test("live FER rejects the previous ONNX service and unsupported Contempt predictions", () => {
+  assert.throws(() => parsePrediction({ ...ok, model: "enet_b0_8_best_vgaf" }));
+  assert.throws(() => parsePrediction({ ...ok, emotion: "Contempt", probabilities: { ...scores, Neutral: 0, Contempt: 1 } }));
 });
 
 test("session snapshot interval overrides environment and changing it stops the old stream", async () => {

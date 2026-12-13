@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
-from pipeline import BusyError, FERPipeline, LABELS, MAX_FRAME_BYTES, MODEL_NAME, Prediction
+from pipeline import BusyError, FERPipeline, LABELS, MAX_FRAME_BYTES, MODEL_CLASSES, MODEL_NAME, Prediction
 
 logger = logging.getLogger("fer")
 
@@ -44,7 +44,8 @@ def create_app(pipeline_factory=FERPipeline):
     @app.get("/health")
     def health():
         return {"status": "ready", "schema_version": 1, "model": MODEL_NAME,
-                "detector": app.state.pipeline.detector_name, "labels": LABELS}
+                "detector": app.state.pipeline.detector_name, "labels": LABELS,
+                "model_classes": MODEL_CLASSES, "engine": "pytorch", "device": "cpu"}
 
     @app.post("/predict", response_model=Prediction)
     async def predict(request: Request):

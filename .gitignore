@@ -49,5 +49,6 @@ next-env.d.ts
 # Local research records, answers, and event journals (never served from public)
 /.research-data/
 /services/fer/models/*.onnx
+/services/fer/models/*.pt
 /services/fer/models/*.sha256
 /config/*.tmp

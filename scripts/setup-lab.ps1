@@ -11,11 +11,8 @@ $ferRoot = Join-Path $projectRoot "services\fer"
 $venvRoot = Join-Path $ferRoot ".venv"
 $pythonPath = Join-Path $venvRoot "Scripts\python.exe"
 $assetRoot = Join-Path $ferRoot "models"
-$modelName = "enet_b0_8_best_vgaf.onnx"
+$modelName = "emotions_rafdb.pt"
 $assetModel = Join-Path $assetRoot $modelName
-$userProfilePath = [Environment]::GetFolderPath("UserProfile")
-$cacheRoot = Join-Path $userProfilePath ".emotiefflib"
-$cachedModel = Join-Path $cacheRoot $modelName
 
 function Invoke-Checked {
     param([string]$Program, [string[]]$Arguments)
@@ -35,7 +32,6 @@ try {
     New-Item -ItemType Directory -Path $assetRoot -Force | Out-Null
     $sourceModel = $assetModel
     if ($ModelPath) { $sourceModel = (Resolve-Path -LiteralPath $ModelPath).Path }
-    elseif (-not (Test-Path -LiteralPath $assetModel)) { $sourceModel = $cachedModel }
     if (-not (Test-Path -LiteralPath $sourceModel)) { throw "Model lokal belum tersedia. Sertakan $modelName di services\fer\models atau berikan -ModelPath. Model tidak diunduh otomatis." }
     if ([System.IO.Path]::GetFileName($sourceModel) -ne $modelName) { throw "Gunakan file model $modelName yang sama dengan penelitian." }
     $sourceHash = (Get-FileHash -LiteralPath $sourceModel -Algorithm SHA256).Hash
@@ -43,10 +39,6 @@ try {
         if ((Get-FileHash -LiteralPath $assetModel -Algorithm SHA256).Hash -ne $sourceHash) { throw "Model sumber berbeda dari model di paket. Tidak ada model yang ditimpa." }
     } else { Copy-Item -LiteralPath $sourceModel -Destination $assetModel }
 
-    New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null
-    if (Test-Path -LiteralPath $cachedModel) {
-        if ((Get-FileHash -LiteralPath $cachedModel -Algorithm SHA256).Hash -ne $sourceHash) { throw "Cache EmotiEffLib berisi model berbeda. Periksa manual sebelum melanjutkan; cache tidak ditimpa." }
-    } else { Copy-Item -LiteralPath $assetModel -Destination $cachedModel }
     Set-Content -LiteralPath (Join-Path $assetRoot ($modelName + ".sha256")) -Value ($sourceHash + "  " + $modelName) -Encoding ascii
 
     if (-not (Test-Path -LiteralPath (Join-Path $projectRoot "config\research-allocation.json"))) { throw "Konfigurasi alokasi belum ada. Sertakan config\research-allocation.json dari paket peneliti." }

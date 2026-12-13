@@ -1,5 +1,5 @@
 import { ferConfig } from "./config";
-import { EMOTIONS, type FERPrediction } from "./types";
+import { EMOTIONS, FER_MODEL_NAME, type FERPrediction } from "./types";
 
 function probability(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -10,7 +10,7 @@ export function parsePrediction(value: unknown): FERPrediction {
   if (!value || typeof value !== "object") throw invalid();
   const item = value as Record<string, unknown>;
   if (
-    item.schema_version !== 1 || item.model !== "enet_b0_8_best_vgaf" ||
+    item.schema_version !== 1 || item.model !== FER_MODEL_NAME ||
     !["haar", "mediapipe"].includes(String(item.detector)) ||
     typeof item.timestamp !== "string" || !Number.isFinite(Date.parse(item.timestamp)) ||
     typeof item.latency_ms !== "number" || !Number.isFinite(item.latency_ms) || item.latency_ms < 0 ||
@@ -24,7 +24,8 @@ export function parsePrediction(value: unknown): FERPrediction {
       !probability(item.confidence) || !item.probabilities || typeof item.probabilities !== "object"
     ) throw invalid();
     const scores = item.probabilities as Record<string, unknown>;
-    if (Object.keys(scores).length !== EMOTIONS.length || !EMOTIONS.every((label) => probability(scores[label]))) throw invalid();
+    if (Object.keys(scores).length !== EMOTIONS.length || !EMOTIONS.every((label) => probability(scores[label])) ||
+        scores.Contempt !== 0) throw invalid();
     const values = EMOTIONS.map((label) => scores[label] as number);
     const maximum = Math.max(...values);
     if (
@@ -81,7 +82,7 @@ export async function checkFERHealth(signal: AbortSignal) {
   const health = await request("/health", signal);
   if (!health || typeof health !== "object") throw new Error("Respons health FER tidak valid.");
   const item = health as Record<string, unknown>;
-  if (item.status !== "ready" || item.schema_version !== 1 || item.model !== "enet_b0_8_best_vgaf" ||
+  if (item.status !== "ready" || item.schema_version !== 1 || item.model !== FER_MODEL_NAME ||
       JSON.stringify(item.labels) !== JSON.stringify(EMOTIONS)) {
     throw new Error("Service FER belum siap atau mapping label model berbeda.");
   }

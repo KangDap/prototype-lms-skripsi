@@ -13,7 +13,7 @@ FER bukan pengukur langsung cognitive load. Sadness tidak dilabel ulang sebagai 
 - Next.js App Router, React, TypeScript, pnpm, komponen shadcn/Base UI.
 - `src/features/fer/session.ts`: kamera opt-in, inferensi HTTP serial, pembatalan request, pembersihan stream ketika berhenti/error/halaman disembunyikan.
 - `src/features/fer/client.ts`: validasi kontrak delapan label dan probabilitas.
-- `services/fer`: FastAPI dan EmotiEffLib ONNX CPU, model `enet_b0_8_best_vgaf`; layanan ini tidak ditulis ulang atau diubah untuk AUI.
+- `services/fer`: FastAPI dan PyTorch CPU, checkpoint lokal `emotions_rafdb.pt`. Adapter label mempertahankan kosakata LMS; rule AUI tidak berubah saat pergantian model.
 - Sidebar berada pada `StudentShell`; materi hanya mempunyai judul, durasi, dan bagian Pengantar. Belum ada glossary atau beberapa subbagian materi untuk digunakan sebagai bantuan.
 - `docs/fer-integration.md` ditautkan README tetapi tidak ada pada checkout saat audit. Panduan pendamping tersebut dibuat berdasarkan kode yang tersedia, bukan dianggap sebagai dokumentasi lama yang telah dibaca.
 - Working tree bersih saat audit awal; tidak dilakukan commit/push.

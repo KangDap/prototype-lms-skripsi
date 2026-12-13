@@ -8,7 +8,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const root = resolve(__dirname, "..");
 const development = process.argv.includes("--dev");
 const python = join(root, "services", "fer", ".venv", "Scripts", "python.exe");
-const model = join(root, "services", "fer", "models", "enet_b0_8_best_vgaf.onnx");
+const model = join(root, "services", "fer", "models", "emotions_rafdb.pt");
 const children = [];
 let stopping = false;
 function stop() {
@@ -42,10 +42,11 @@ function launch(program, args, env) {
 async function main() {
   if (!existsSync(python) || !existsSync(model)) throw new Error("Environment/model prototipe belum siap. Jalankan setup-lab.ps1 pada PC ini terlebih dahulu.");
   if (!development && !existsSync(join(root, ".next", "BUILD_ID"))) throw new Error("Build LMS belum tersedia. Jalankan pnpm.cmd build atau gunakan pnpm.cmd lab:dev.");
-  const profileRoot = process.env.USERPROFILE;
-  if (!profileRoot) throw new Error("Akun Windows tidak menyediakan USERPROFILE.");
-  const cacheModel = join(profileRoot, ".emotiefflib", "enet_b0_8_best_vgaf.onnx");
-  if (!existsSync(cacheModel) || (await hashFile(model)) !== (await hashFile(cacheModel))) throw new Error("Model paket dan cache akun Windows belum sama. Jalankan setup-lab.ps1 pada akun ini.");
+  const checksum = model + ".sha256";
+  if (existsSync(checksum)) {
+    const expected = readFileSync(checksum, "utf8").trim().split(/\s+/)[0];
+    if (!/^[a-f0-9]{64}$/i.test(expected) || (await hashFile(model)).toLowerCase() !== expected.toLowerCase()) throw new Error("Checksum checkpoint RAF-DB berbeda. Periksa model lokal sebelum melanjutkan.");
+  }
   const manifest = JSON.parse(readFileSync(join(root, "config", "research-allocation.json"), "utf8").replace(/^\uFEFF/, ""));
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.participants)) throw new Error("Konfigurasi alokasi tidak valid.");
   await Promise.all([assertPort(8000), assertPort(3000)]);
@@ -53,7 +54,7 @@ async function main() {
   launch(python, ["-m", "uvicorn", "app:app", "--app-dir", "services/fer", "--host", "127.0.0.1", "--port", "8000"], { FER_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000" });
   let ready = false;
   for (let attempt = 0; attempt < 90 && !stopping; attempt++) {
-    try { const response = await fetch("http://127.0.0.1:8000/health", { signal: AbortSignal.timeout(1500) }); const data = await response.json(); ready = response.ok && data.status === "ready" && data.model === "enet_b0_8_best_vgaf"; } catch { /* Wait for local model startup. */ }
+    try { const response = await fetch("http://127.0.0.1:8000/health", { signal: AbortSignal.timeout(1500) }); const data = await response.json(); ready = response.ok && data.status === "ready" && data.model === "emotions_rafdb"; } catch { /* Wait for local model startup. */ }
     if (ready) break;
     await delay(1000);
   }

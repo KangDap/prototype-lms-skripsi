@@ -1,7 +1,8 @@
-"""Runtime extraction of fer-playground/main.py; no experiment imports or downloads."""
+"""Local RAF-DB PyTorch CPU inference; no experiment imports or model downloads."""
 
 import os
 import time
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
@@ -9,12 +10,17 @@ from typing import Literal
 
 import cv2
 import numpy as np
-from emotiefflib.facial_analysis import EmotiEffLibRecognizer
+import timm
+import torch
+from torchvision import transforms
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from io import BytesIO
 
-MODEL_NAME = "enet_b0_8_best_vgaf"
+MODEL_NAME = "emotions_rafdb"
+MODEL_PATH = Path(__file__).resolve().parent / "models" / "emotions_rafdb.pt"
+MODEL_CLASSES = ("Angry", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise")
+# Keep the LMS/AUI vocabulary. Contempt is unsupported by RAF-DB and stays 0.
 LABELS = ("Anger", "Contempt", "Disgust", "Fear", "Happiness", "Neutral", "Sadness", "Surprise")
 Emotion = Literal["Anger", "Contempt", "Disgust", "Fear", "Happiness", "Neutral", "Sadness", "Surprise"]
 MAX_FRAME_BYTES = 1_000_000
@@ -30,12 +36,49 @@ class Prediction(BaseModel):
     probabilities: dict[Emotion, float] | None = None
     timestamp: datetime
     latency_ms: float = Field(ge=0)
-    model: Literal["enet_b0_8_best_vgaf"] = MODEL_NAME
+    model: Literal["emotions_rafdb"] = MODEL_NAME
     detector: Literal["haar", "mediapipe"]
 
 
 class BusyError(Exception):
     pass
+
+
+class RAFDBRecognizer:
+    """Load the local checkpoint once and adapt its seven classes to the LMS API."""
+
+    # Angry -> Anger, Happy -> Happiness, Sad -> Sadness; no Contempt output.
+    output_indices = (0, 2, 3, 4, 5, 6, 7)
+
+    def __init__(self, model_path=MODEL_PATH):
+        model_path = Path(model_path)
+        if not model_path.is_file():
+            raise FileNotFoundError(f"Checkpoint lokal tidak ditemukan: {model_path}. Lihat docs/fer-integration.md.")
+        checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
+        if tuple(checkpoint["classes"]) != MODEL_CLASSES or checkpoint.get("grayscale", False):
+            raise ValueError("Gunakan checkpoint RAF-DB RGB dengan urutan classes yang sesuai.")
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Mapping deprecated model name")
+            self.model = timm.create_model(checkpoint["arch"], pretrained=False, num_classes=len(MODEL_CLASSES))
+        self.model.load_state_dict(checkpoint["state_dict"])
+        self.model = self.model.to("cpu").eval()
+        # Match face-emotion/src/predict.py: PIL RGB -> 100 -> 224 -> ImageNet.
+        self.transform = transforms.Compose([
+            transforms.Resize((100, 100), interpolation=transforms.InterpolationMode.LANCZOS),
+            transforms.Resize((224, 224), interpolation=transforms.InterpolationMode.BILINEAR),
+            transforms.ToTensor(),
+            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+        ])
+
+    def predict_emotions(self, face_rgb, *, logits=False):
+        if logits:
+            raise ValueError("Kontrak LMS membutuhkan probabilitas, bukan logits.")
+        tensor = self.transform(Image.fromarray(face_rgb).convert("RGB")).unsqueeze(0)
+        with torch.inference_mode():
+            raw = self.model(tensor).softmax(dim=1).cpu().numpy()
+        probabilities = np.zeros((raw.shape[0], len(LABELS)), dtype=raw.dtype)
+        probabilities[:, self.output_indices] = raw
+        return [LABELS[int(probabilities[0].argmax())]], probabilities
 
 
 def largest_face(faces, frame_shape):
@@ -66,14 +109,7 @@ def decode_frame(data: bytes):
 
 class FERPipeline:
     def __init__(self):
-        # EmotiEffLib 1.1.1 uses this cache. Fail explicitly instead of downloading.
-        weights = Path.home() / ".emotiefflib" / f"{MODEL_NAME}.onnx"
-        if not weights.is_file():
-            raise FileNotFoundError(f"Weights lokal tidak ditemukan: {weights}. Lihat docs/fer-integration.md.")
-        self.recognizer = EmotiEffLibRecognizer(engine="onnx", model_name=MODEL_NAME)
-        actual_labels = tuple(self.recognizer.idx_to_emotion_class[i] for i in range(8))
-        if actual_labels != LABELS:
-            raise RuntimeError(f"Mapping label model berbeda: {actual_labels}")
+        self.recognizer = RAFDBRecognizer()
         self.detector_name = os.getenv("FER_DETECTOR", "haar")
         self.lock = Lock()
         self.last_timestamp_ms = -1
@@ -128,12 +164,13 @@ class FERPipeline:
                 return Prediction(status="no_face", latency_ms=(time.perf_counter() - started) * 1000, **fields)
             x1, y1, x2, y2 = box
             rgb = cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)
-            # Library alone handles 224x224, /255, ImageNet mean/std, NCHW.
+            # Local RAF-DB preprocessing and softmax, adapted to the LMS vocabulary.
             emotions, probabilities = self.recognizer.predict_emotions(rgb, logits=False)
             values = np.asarray(probabilities)
             valid = (values.shape == (1, 8) and np.isfinite(values).all()
                      and (values >= 0).all() and (values <= 1).all()
                      and np.isclose(values.sum(), 1, atol=1e-4)
+                     and values[0, 1] == 0  # RAF-DB has no Contempt class.
                      and len(emotions) == 1 and emotions[0] == LABELS[int(values.argmax())])
             if not valid:
                 return Prediction(status="invalid_prediction", latency_ms=(time.perf_counter() - started) * 1000, **fields)
