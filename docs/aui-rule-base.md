@@ -1,243 +1,135 @@
-# Rule-Based Adaptive User Interface
+# Rule-Based Adaptive UI — implementasi terverifikasi
 
-> Pembaruan 11 November 2026: dokumen ini menyimpan uraian engine dan validasi historis versi awal. Untuk alur penelitian saat ini, materi penuh, profil PILOT_A/PILOT_B, persistence stabil terpisah, log disk, CLT, dan sesi dua kondisi, gunakan [research-flow.md](research-flow.md). Pernyataan di bawah tentang materi yang hanya memiliki Pengantar, log RAM saja, atau kondisi per aplikasi berlaku untuk implementasi awal/pratinjau. Perubahan penelitian terbaru belum dijalankan atau dites.
+Status: **20 Desember 2026**. Source utama: `src/features/aui/{config,affective-mapper,emotion-aggregator,rule-engine,user-approved-engine,adaptive-session,event-log}.ts` dan `adaptive-provider.tsx`. Source yang diaudit berada pada branch `main`, commit `8d3f247`, versi eksperimen November. Model FER adalah EmotiEffLib/ONNX; lihat [integrasi FER](fer-integration.md). Untuk narasi dan hasil penelitian, gunakan [Konteks Bab IV](THESIS_CHAPTER4_CONTEXT.md).
 
-## Tujuan dan batas interpretasi
+## Prinsip
 
-AUI pada halaman materi memakai hasil FER yang sudah tersedia sebagai **sinyal afektif**, kemudian mengevaluasi pola temporal sebelum mengubah tampilan. Tujuan perancangan adalah mengurangi elemen antarmuka yang berpotensi menambah extraneous cognitive load. Efektivitasnya belum dibuktikan: pengukuran cognitive load dan evaluasi pengaruh adaptasi harus dilakukan dalam eksperimen terpisah.
+FER menghasilkan prediksi ekspresi, bukan ukuran kebingungan, stres, pemahaman atau cognitive overload. Rule engine berjalan di browser. Kebijakan sesi baru adalah **FER-triggered, user-approved AUI** (`USER_APPROVED_V1`): pola FER membuka tawaran; peserta memilih FOCUS, ASSISTED atau TIDAK. Focus tidak wajib mendahului Assisted.
 
-FER bukan pengukur langsung cognitive load. Sadness tidak dilabel ulang sebagai Confusion; Anger tidak dianggap bukti cognitive overload. Label asli model tetap dipertahankan. Negative facial affect tidak otomatis menjelaskan penyebab maupun kondisi kognitif mahasiswa.
+Kontrol mode juga dapat dipakai langsung pada ADAPTIVE tanpa trigger baru. NON_ADAPTIVE mempertahankan DEFAULT, tetapi tetap menjalankan inferensi dan logging selama fase belajar. Panel bantuan manual tersedia pada DEFAULT/NON_ADAPTIVE dan tidak mengubah state engine menjadi ASSISTED.
 
-## Audit implementasi sebelumnya
+## Mapping
 
-- Next.js App Router, React, TypeScript, pnpm, komponen shadcn/Base UI.
-- `src/features/fer/session.ts`: kamera opt-in, inferensi HTTP serial, pembatalan request, pembersihan stream ketika berhenti/error/halaman disembunyikan.
-- `src/features/fer/client.ts`: validasi kontrak delapan label dan probabilitas.
-- `services/fer`: FastAPI dan EmotiEffLib ONNX CPU, model `enet_b0_8_best_vgaf`; layanan ini tidak ditulis ulang atau diubah untuk AUI.
-- Sidebar berada pada `StudentShell`; materi hanya mempunyai judul, durasi, dan bagian Pengantar. Belum ada glossary atau beberapa subbagian materi untuk digunakan sebagai bantuan.
-- `docs/fer-integration.md` ditautkan README tetapi tidak ada pada checkout saat audit. Panduan pendamping tersebut dibuat berdasarkan kode yang tersedia, bukan dianggap sebagai dokumentasi lama yang telah dibaca.
-- Working tree bersih saat audit awal; tidak dilakukan commit/push.
-
-## Landasan ilmiah, keputusan desain, dan parameter
-
-Ketiganya harus dibedakan dalam pelaporan penelitian:
-
-| Kategori | Dasar dan batas pemakaian |
-| --- | --- |
-| Literatur: AUI berbasis emosi | [Medjden, Ahmed, & Lataifeh (2020)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0235908) membahas arsitektur pengenalan emosi dan adaptasi, termasuk pendekatan otomatis, manual, dan hybrid. Studi memakai sensor RGB-D serta postur, sehingga hasilnya tidak langsung memvalidasi FER webcam atau aturan prototipe ini. Judul lengkap: *Adaptive user interface design and analysis using emotion recognition through facial expressions and body posture from an RGB-D sensor*. |
-| Literatur: model pengguna LMS dan CLT | [Suryani et al. (2024)](https://link.springer.com/article/10.1007/s10111-024-00772-8) mengembangkan model pengguna awal untuk adaptive LMS dengan pertimbangan cognitive load. Sumber ini dipakai untuk konteks desain dan perlunya evaluasi, bukan pembenaran menyamakan ekspresi wajah dengan cognitive load. |
-| Literatur: dinamika afektif temporal | [D’Mello & Graesser (2011), DOI](https://doi.org/10.1080/02699931.2011.613668), dengan [abstrak di PubMed](https://pubmed.ncbi.nlm.nih.gov/21942577/), meneliti dinamika waktu kondisi cognitive-affective selama pembelajaran. Kajian ini memotivasi perhatian terhadap persistensi; tidak menetapkan window, mapping FER, atau cooldown pada implementasi ini. |
-| Keputusan desain prototipe | Mapping valensi, Surprise ambiguous, window tidak tumpang tindih, UNKNOWN memutus persistence, tiga mode UI, persetujuan Assisted, dan konfigurasi eksperimen tetap selama sesi. |
-| Parameter awal untuk pilot | Semua nilai numerik di bawah, termasuk confidence, dominansi, minimum sampel, jumlah window, cooldown, dan durasi recovery. Tidak diklaim berasal langsung dari ketiga paper. |
-
-## Arsitektur dan berkas
-
-```text
-Webcam → existing FERSession/FastAPI → FERSample
-  → EmotionAggregator (memakai affective-mapper)
-  → AffectiveWindow
-  → rule-engine
-  → getAdaptiveUIConfig
-  → AdaptiveMaterial + StudentShell
-```
-
-| Berkas pada `src/features/aui/` | Tanggung jawab |
-| --- | --- |
-| `types.ts`, `config.ts` | Kontrak, satu sumber parameter awal, validasi konfigurasi, dan konfigurasi presentasi. |
-| `affective-mapper.ts` | Mengubah satu prediksi menjadi sinyal afektif; tidak membuat keputusan UI. |
-| `emotion-aggregator.ts` | Statistik window berdasarkan waktu; tidak mengetahui mode UI. |
-| `rule-engine.ts` | Fungsi transisi deterministik, persistence, cooldown, recovery, dan aksi manual. |
-| `adaptive-session.ts` | Orkestrasi window dan aturan, lifecycle input, penolakan data terlambat, external store, event log. |
-| `event-log.ts` | Buffer memori terbatas, format JSON, dan validasi struktur ekspor. |
-| `adaptive-provider.tsx` | Adapter subscription FER, clock browser, timer, simulasi, ekspor, dan penerapan konfigurasi sidebar. |
-| `adaptive-material.tsx`, `adaptive-controls.tsx` | Presentasi materi, kontrol pengguna, bantuan opsional. |
-| `aui-debug-panel.tsx`, `simulation.ts` | Debug development dan generator prediksi sintetis. |
-| `experiment.ts` | Membaca kondisi eksperimen di server dan menentukan ketersediaan debug. |
-
-Perubahan kecil pada modul FER: tambahan timestamp pengambilan monotonik, pemaparan objek sesi kepada adapter, interval default 1 detik dari konfigurasi bersama, serta pembatasan debug. Tidak ada perubahan model, detector, request body, atau kontrak respons FastAPI.
-
-## Affective mapping
-
-| FER emotion/status | Sinyal |
-| --- | --- |
-| Happiness, Neutral | STABLE |
+| Prediksi valid | Kelompok |
+|---|---|
 | Anger, Contempt, Disgust, Fear, Sadness | NEGATIVE_AFFECT |
+| Neutral, Happiness | STABLE |
 | Surprise | AMBIGUOUS |
-| no_face, invalid_prediction, error/tidak ada data, confidence rendah/tidak valid | UNKNOWN |
+| no_face, invalid_prediction, error/null, label tak dikenal, confidence tidak finite atau di luar [threshold,1], face_detected=false | UNKNOWN |
 
-Hanya prediksi berstatus `ok`, berwajah, label dikenal, dan confidence pada rentang threshold sampai 1 yang valid. Respons real melewati validator kontrak FER terlebih dahulu. Surprise valid dalam penyebut rasio, tetapi bukan numerator negative/stable. Tidak ada substitusi no_face menjadi Neutral.
+Sumber: `mapPrediction`. Confidence tepat threshold diterima. Surprise masuk jumlah valid, tetapi tidak menambah negatif/stable. UNKNOWN tidak masuk pembilang atau penyebut valid. Multi-face tidak ditolak oleh mapper; backend memilih wajah terbesar. Model ONNX yang digunakan menyediakan seluruh delapan kelas, termasuk Contempt.
 
-## Parameter terpusat
+## Seluruh profil
 
-Sumber: `INITIAL_AGGREGATION_CONFIG` di `src/features/aui/config.ts`.
+Sumber: `AUI_PROFILES`, `INITIAL_AGGREGATION_CONFIG`, `PILOT_WINDOW_CONFIG`, `USER_APPROVED_CONFIG` pada `config.ts`, serta `research/store.ts:createStudy`.
 
-| Parameter | Nilai awal |
-| --- | ---: |
-| samplingIntervalMs | 1000 |
-| windowDurationMs | 10000 |
-| confidenceThreshold | 0.6 |
-| minValidSamples | 8 |
-| negativeRatioThreshold | 0.6 |
-| stableRatioThreshold | 0.6 |
-| requiredConsecutiveWindows | 2 |
-| adaptationCooldownMs | 30000 |
-| recoveryDurationMs | 1000 |
+| Parameter | BASELINE | PILOT_A | PILOT_B | PILOT_C | PILOT_D |
+|---|---:|---:|---:|---:|---:|
+| Window (ms) | 10000 | 5000 | 5000 | 5000 | 10000 |
+| Interval konfigurasi (ms) | 1000 | 1000 | 1000 | 1000 | 1000 |
+| Minimum valid | 8 | 4 | 4 | 4 | 7 |
+| Confidence | 0,60 | 0,60 | 0,50 | 0,40 | 0,40 |
+| Minimum negatif terpisah | — | — | — | — | 3 |
+| Rasio negatif | 0,60 | 0,60 | 0,60 | 0,60 | 0,30 |
+| Window negatif berurutan | 2 | 2 | 2 | 2 | 1 |
+| Rasio stable | 0,60 | 0,60 | 0,60 | 0,60 | 0,60 |
+| Window stable efektif | 2 (fallback) | 2 | 2 | 2 | 2 |
+| Cooldown (ms) | 30000 | 30000 | 30000 | 30000 | 30000 |
+| Recovery delay (ms) | 1000 | 1000 | 1000 | 1000 | 1000 |
+| Timeout tawaran sesi baru (ms) | 30000 | 30000 | 30000 | 30000 | 30000 |
+| Suppression sesi baru (ms) | 30000 | 30000 | 30000 | 30000 | 30000 |
+| negativeWindowPolicy | Dominasi/field tidak ada | Dominasi | Dominasi | Dominasi | OCCURRENCE_ACCUMULATION |
+| interactionPolicy sesi baru | USER_APPROVED_V1 | USER_APPROVED_V1 | USER_APPROVED_V1 | USER_APPROVED_V1 | USER_APPROVED_V1 |
 
-Konfigurasi dapat diberikan kepada konstruktor `AdaptiveSession` dan `EmotionAggregator` untuk pengujian/pilot. UI menggunakan nilai awal tersebut; perubahan parameter bukan kontrol mahasiswa. Konfigurasi sesi disalin dan dibekukan, lalu disertakan dalam ekspor. Parameter yang tidak valid ditolak. Jumlah threshold negative + stable harus > 1 agar dominansi tidak bertabrakan.
+BASELINE raw tidak memiliki seluruh field tambahan; nilai efektif memakai overlay/fallback. Hanya interval BASELINE dapat mengambil `ferConfig.intervalMs` dari environment. A/B/C/D dibekukan pada 1000 ms dari profil meskipun environment interval berbeda. **Interval adalah jeda sesudah request selesai**, bukan jaminan capture tepat 1 Hz.
 
-`NEXT_PUBLIC_FER_INTERVAL_MS` dapat mengganti jeda aktual capture real. Nilai awalnya berasal dari `samplingIntervalMs`; adapter menyertakan nilai interval yang dikonfigurasi ke parameter sesi/ekspor dan cadence simulasi. Nilai ini adalah **jeda setelah request selesai**, bukan janji satu hasil per detik. Latensi inferensi, transport, dan browser tetap menambah durasi. Jika hanya 7 prediksi valid masuk dalam 10 detik, hasil tetap UNKNOWN; tidak ada duplikasi sampel atau pelonggaran minimum otomatis. Catat konfigurasi lingkungan dan distribusi interval aktual pada pilot.
+Default kode `DEFAULT_PILOT_PROFILE=PILOT_D`. Manifest aktif `config/research-allocation.json`: MAIN, PILOT_D, approved=true, versi `allocation-30-participants-final`. MAIN dapat dipengaruhi `RESEARCH_MAIN_PROFILE`; entry alokasi menolak ketidaksesuaian profil manifest dengan override MAIN. Snapshot sesi lama tidak diperbarui ketika profil kode berubah.
 
-## Formula dan waktu
+Parameter adalah keputusan desain/pilot, bukan cutoff ilmiah yang otomatis tervalidasi karena dipakai pada MAIN.
 
-Untuk setiap window:
+## Windowing
+
+`EmotionAggregator` memakai capture-time monotonik `performance.now()`, bucket **non-overlapping [awal,akhir)**. Evaluasi setelah window selesai, dipanggil tiap 250 ms dan sebelum ingest. Setiap sampel hanya masuk satu bucket. Respons terlambat tidak membuka bucket yang sudah ditutup; raw log dapat menyimpan `usedForAggregation=false`.
 
 ```text
-validSamples = negativeSamples + stableSamples + ambiguousSamples
-negativeRatio = negativeSamples / validSamples
-stableRatio   = stableSamples / validSamples
-
-validSamples < minValidSamples        → UNKNOWN
-negativeRatio >= negativeThreshold    → NEGATIVE_AFFECT
-stableRatio >= stableThreshold        → STABLE
-lainnya                              → AMBIGUOUS
+valid = negative + stable + ambiguous
+negativeRatio = negative / valid, atau 0 jika valid=0
+stableRatio = stable / valid, atau 0 jika valid=0
 ```
 
-Jika penyebut nol, nilai rasio diagnostik adalah 0 dan state UNKNOWN. Confidence tepat 0.6 dan rasio tepat 0.6 diterima.
+Khusus D, urutan klasifikasi:
+1. valid <7 → INVALID / state UNKNOWN.
+2. valid≥7, negatif≥3 dan negativeRatio≥0,30 → NEGATIVE / NEGATIVE_AFFECT.
+3. Jika bukan NEGATIVE dan stableRatio≥0,60 → STABLE.
+4. Sisanya OTHER / AMBIGUOUS.
 
-- Waktu keputusan dan capture memakai clock browser monotonik `performance.now()`. Timestamp dari server FER tidak menentukan keanggotaan window.
-- Stream baru membuka window `[t0, t0 + 10000)`. Evaluasi dilakukan setelah batas akhir; hasil berikutnya masuk window berikutnya. Tidak ada sliding window dan tidak ada window yang tumpang tindih.
-- Evaluator dipanggil tiap 250 ms dan sebelum ingest. Timer menentukan kapan evaluasi dilakukan, bukan jumlah prediksi yang dianggap masuk.
-- Timestamp capture menentukan keanggotaan. Hasil yang datang setelah window capture-nya sudah ditutup tidak membuka kembali window itu dan tidak disisipkan ke window berikutnya. Event mencatat `usedForAggregation: false`. Tidak ada grace period dalam MVP.
-- Jika timer tertunda sepanjang satu window atau lebih, window lama tidak boleh menghasilkan trigger baru. Gap diringkas sebagai window UNKNOWN terakhir yang sudah lewat; tidak dibuat rangkaian evaluasi lama untuk mengejar ketertinggalan.
-- Stop/error, tab tersembunyi, restart, ganti sumber, dan unmount membuang window parsial dan hitungan persistence. Tidak ada evaluasi window baru ketika input berhenti.
-- Token generation, identitas stream, urutan sampel, dan timestamp capture menolak respons sesi lama, duplikat, urutan terbalik, serta capture sebelum stream dimulai.
+NEGATIVE diprioritaskan bila syarat negatif dan stable sama-sama tercapai; flag kedua kualifikasi dicatat. Prediksi negatif boleh berbeda label dan terseling. 3/7 dan 3/10 memenuhi; 2/7 tidak; 4/6 INVALID. D tidak mengakumulasi jumlah negatif antarwindow.
 
-Contoh: window pertama 7/10 negative dan kedua 6/10 negative memicu R2 setelah window kedua selesai. Satu negative, satu UNKNOWN, kemudian satu negative tetap berada di DEFAULT.
+Profil dominasi memeriksa minimum valid, lalu rasio negatif/stable. Dua window negatif berurutan diperlukan pada A/B/C. INVALID/OTHER atau gap mereset persistence. Duplikasi window diabaikan. Window kedaluwarsa (umur ≥durasi window) tidak memicu tawaran. Gap timer panjang diringkas dengan window kosong terakhir, bukan semua window terlewat. Stop, tab tersembunyi, pergantian stream/source dan manual override membuang window parsial.
 
-## Tabel aturan
+## State dan aturan aktif
 
-| ID | Kondisi | Keputusan |
-| --- | --- | --- |
-| R1 | Belum memenuhi aturan atau stabil pada DEFAULT | Pertahankan mode; mode awal DEFAULT. |
-| R2 | DEFAULT, negative pada ≥2 window valid berurutan, cooldown selesai | FOCUS otomatis, reset persistence, mulai cooldown. |
-| R3 | FOCUS, ≥2 window negative baru berurutan sejak transisi/reset, cooldown selesai | Tawarkan bantuan; tetap FOCUS, mulai cooldown penawaran. |
-| R4 | Pengguna menerima penawaran yang masih aktif | ASSISTED; reset persistence, mulai cooldown. |
-| R5 | FOCUS/ASSISTED, stable pada ≥2 window valid berurutan, cooldown selesai | RECOVERY internal selama 1 detik, kemudian DEFAULT. |
-| R6 | UNKNOWN/AMBIGUOUS, window kedaluwarsa, atau input tidak tersedia | Tidak ada adaptasi baru; pertahankan mode aman, reset persistence dan batalkan recovery/penawaran yang belum selesai. |
-| R7 | Kembali normal, enable/disable adaptasi, atau tolak bantuan | Jalankan pilihan manual, buang window parsial, reset persistence, mulai suppression/cooldown. Disable mengembalikan DEFAULT. |
-| R8 | `now < cooldownUntil` | Blokir transisi/penawaran otomatis; tunggu evaluasi window baru yang memenuhi aturan setelah tenggat. |
+State awal: mode DEFAULT, phase ACTIVE, enabled=true, counter nol, tanpa tawaran, cooldownUntil=0. RECOVERY adalah phase internal yang terpisah dari mode membaca.
 
-UNKNOWN dan AMBIGUOUS **memutus**, bukan hanya menunda, rangkaian window. Window dominan berlawanan mereset penghitung sebelumnya. Window dengan gap atau evaluasi duplikat tidak menambah persistence. Angka persistence pada debug setelah transisi kembali nol karena rangkaian baru diperlukan.
+| Kondisi | Tindakan |
+|---|---|
+| D memenuhi window negatif | Periksa eligibility, belum mengubah mode |
+| ADAPTIVE, enabled, DEFAULT, window current/nonduplikat, tidak ada tawaran, cooldown selesai | FER_TRIGGER dan ADAPTATION_OFFERED; buka dialog, expiresAt=now+30s |
+| Dialog dirender | ADAPTATION_OFFER_SHOWN sekali per tawaran |
+| Pilih Focus/Assisted pada dialog | ADAPTATION_CHOICE; mode pilihan; UI_MODE_CHANGED jika berbeda; cooldown 30s |
+| Pilih TIDAK / tutup / timeout | Pertahankan mode; catat CHOICE TIDAK / CLOSED / IGNORED; suppression 30s |
+| Kontrol SELECT_FOCUS/SELECT_ASSISTED | Pilihan langsung tanpa menunggu FER/cooldown; MANUAL_OVERRIDE jika bukan respons dialog |
+| RETURN_DEFAULT | DEFAULT; reset counter/parsial; cooldown 30s |
+| DISABLE | DEFAULT dan enabled=false; inferensi/logging FER tidak otomatis dimatikan |
+| ENABLE | enabled=true, reset/parsial dan cooldown 30s |
+| Dua window stable dan cooldown selesai | RECOVERY_STARTED, delay 1s; STABLE_PATTERN_RECOVERED mereset sinyal dan memulai cooldown 30s; mode pengguna tetap |
+| Window INVALID/OTHER/stale | Reset persistence/recovery, pertahankan mode |
+| NON_ADAPTIVE | Tidak menawarkan dan tidak mengaktifkan mode adaptif; window/log tetap berjalan |
+| FER gagal/stop | Buang parsial/persistence; pertahankan mode terakhir; tawaran terbuka diproses sebagai diabaikan |
 
-## Transisi state
+Sumber: `evaluateApprovedWindow`, `approvedManualAction`, `advanceApprovedTimers`, `AdaptiveSession.manual/stopInput/advance`. Cooldown dan suppression berbagi `cooldownUntil`, bukan dua durasi yang dijumlahkan. Counter diperbarui sebelum pemeriksaan cooldown. Timer tidak menawarkan hanya karena cooldown habis; perlu evaluasi window yang memenuhi aturan. Recovery tidak mengembalikan FOCUS/ASSISTED ke DEFAULT secara paksa.
 
-```mermaid
-stateDiagram-v2
-    [*] --> DEFAULT
-    DEFAULT --> FOCUS: R2 / persistent negative + cooldown selesai
-    FOCUS --> FOCUS: R3 / tawarkan bantuan
-    FOCUS --> ASSISTED: R4 / pengguna menerima
-    FOCUS --> FOCUS: R7 / pengguna menolak
-    FOCUS --> RECOVERY: R5 / persistent stable + cooldown selesai
-    ASSISTED --> RECOVERY: R5 / persistent stable + cooldown selesai
-    RECOVERY --> DEFAULT: masa transisi selesai
-    RECOVERY --> FOCUS: R6 / input invalid, jika mode sebelumnya FOCUS
-    RECOVERY --> ASSISTED: R6 / input invalid, jika mode sebelumnya ASSISTED
-    FOCUS --> DEFAULT: R7 / manual atau disable
-    ASSISTED --> DEFAULT: R7 / manual atau disable
-    RECOVERY --> DEFAULT: R7 / manual atau disable
+## Pseudocode D
+
+```text
+mulai sesi dari snapshot tetap, mode DEFAULT
+mulai window 10 detik ketika stream FER aktif
+untuk prediksi beridentitas/waktu/urutan sah:
+    evaluasi window yang sudah selesai
+    tambah sampel hanya jika capture berada pada bucket aktif
+    mapping dengan confidence >=0,40
+    catat label/status/confidence dan usedForAggregation
+
+untuk setiap window selesai:
+    klasifikasikan INVALID / NEGATIVE / STABLE / OTHER
+    catat AFFECTIVE_WINDOW_EVALUATED
+    jika NON_ADAPTIVE atau disabled: DEFAULT, tanpa tawaran
+    jika duplicate/stale/UNKNOWN/AMBIGUOUS: abaikan/reset sesuai aturan
+    jika valid:
+        perbarui counter negatif/stable
+        jika cooldown selesai:
+            jika stable dua window: mulai recovery sinyal
+            jika negatif dan DEFAULT dan dialog belum terbuka:
+                buka tawaran sampai 30 detik, tetap DEFAULT
+    catat AUI_TRIGGER_ELIGIBILITY dengan keputusan engine dan blockers
+
+ketika dialog tampil: catat SHOWN
+ketika dipilih:
+    FOCUS/ASSISTED -> mode pilihan
+    TIDAK/CLOSED/IGNORED -> pertahankan mode
+    tutup tawaran, reset counter dan window parsial, cooldown/suppression 30 detik
+ketika recovery selesai: reset sinyal dan cooldown, pertahankan mode
+kontrol manual dapat memilih mode tanpa trigger baru
 ```
 
-RECOVERY adalah `phase` internal; `mode` masih FOCUS/ASSISTED selama masa transisi. Tidak ada layout materi baru untuk recovery. Diagram ini mendeskripsikan kode; tidak memerlukan layanan diagram eksternal.
+## Logging dan penggunaan
 
-## Cooldown, recovery, dan pilihan pengguna
+`AdaptiveSession` mengelola metadata, generation/stream/sequence, event log dan waktu. `ResearchLearning` menyalin event ke `StudyTransport`, IndexedDB lalu JSONL server. Event RAM bukan satu-satunya penyimpanan penelitian. Lihat [alur penelitian](research-flow.md).
 
-Cooldown dimulai pada R2, penawaran R3, penerimaan R4, awal R5, dan setiap aksi manual R7. Tenggat adalah waktu aksi + 30000 ms, dan selesai ketika waktu sekarang ≥ tenggat. Aksi manual tidak menunggu cooldown; menerima bantuan selalu memerlukan penawaran aktif. Recovery dimulai setelah stable persistence dan cooldown, kemudian selesai setelah 1000 ms tanpa memerlukan prediksi baru; ini penyelesaian transisi yang telah disetujui aturan, bukan trigger dari window lama. Stop/UNKNOWN sebelum selesai membatalkannya.
+Window D mencatat count, rasio, status, reason, flag kualifikasi, waktu monotonik dan ISO. Eligibility mencatat blocker INVALID/nonnegative/stale/duplicate/NON_ADAPTIVE/disabled/mode bukan DEFAULT/dialog terbuka/cooldown. Beberapa blocker dapat terjadi sekaligus. AUI-EVENTS bisa berisi eligibility walaupun tanpa tawaran. SHOWN adalah bukti dialog tercatat dirender; UI_MODE_CHANGED adalah transisi; ketiganya bukan kejadian yang sama.
 
-Window baru selama cooldown tetap dihitung. Setelah tenggat, sistem hanya dapat mengambil keputusan pada **evaluasi window baru**, tidak ketika timer cooldown sekadar habis. Manual override juga membuang isi window parsial agar prediksi sebelum aksi tidak dipakai lagi. Re-enable mempunyai suppression 30 detik dan persistence baru.
+Debug hanya TEST + ADAPTIVE + development + AUI_RESEARCH_MODE bukan true. Source REAL/SIMULATION dipisah. Tidak ada hasil pengujian baru yang dihasilkan pada audit ini.
 
-Mode tidak dipersistenkan antarhalaman materi. Setiap materi memulai sesi baru pada DEFAULT. Navigasi, materi, dan fitur LMS tetap tersedia meskipun FER gagal.
+## Kompatibilitas historis
 
-## Perubahan tampilan
-
-- DEFAULT: layout normal, sidebar mengikuti preferensi pengguna, durasi/informasi mata kuliah dan notifikasi terlihat.
-- FOCUS: sidebar menjadi ikon, notifikasi dan metadata sekunder disembunyikan, batas lebar area belajar meningkat dari `max-w-3xl` ke `max-w-4xl`. Tombol navigasi tersedia, termasuk navigasi mobile dan link mata kuliah. Tema tetap dapat diubah.
-- ASSISTED: perubahan Focus ditambah panel panduan setelah artikel. Outline mengarah ke Pengantar; link materi sebelumnya hanya muncul jika memang ada. Tidak dibuat glossary baru karena seed data belum menyediakannya. Tidak ada AI generation atau perubahan tingkat kesulitan.
-- Recovery: indikator transisi, perubahan lebar memakai transisi CSS dan menghormati reduced motion. Artikel yang sama tetap mounted pada semua mode; tidak ada penggantian isi, navigasi route, atau perintah scroll ke awal. Preferensi sidebar sebelum adaptasi dipulihkan ketika kembali normal. Pengguna tetap dapat membuka sidebar saat Focus.
-
-## Cara mencoba
-
-```powershell
-pnpm.cmd dev
-```
-
-1. Buka `/courses/matematika-diskrit/materials/logika` atau materi lain.
-2. Untuk data asli, jalankan service FER sesuai [panduan FER](fer-integration.md), lalu pilih **Aktifkan FER** dan izinkan kamera.
-3. Untuk pengujian tanpa kamera, buka **Debug AUI · development**, pilih **Simulasi**, lalu **Mulai simulasi**. Sumber ini tidak memerlukan FastAPI.
-4. Biarkan Anger/confidence 0.82 berjalan. Setelah dua window valid selesai (sekitar 20 detik), sidebar dan metadata berubah ke Fokus.
-5. Teruskan negative affect. Penawaran bantuan paling awal sekitar detik ke-50 dari awal stream karena cooldown dimulai saat R2. Pilih terima atau tolak.
-6. Ganti ke Neutral. Setelah dua window dominan stable dan cooldown berakhir, lihat recovery ke Normal. Pergantian emosi di tengah window dapat menunda dominansi.
-7. Coba Surprise, confidence 0.4, no_face, invalid_prediction, error, stop/restart, disable, dan kembali normal. UNKNOWN tidak mengubah tampilan berdasarkan emosi negatif.
-8. Buka **Catatan sesi dan ekspor**, akhiri dan ekspor sebelum menutup halaman.
-
-Nilai debug pada window berjalan adalah preview statistik, bukan state final yang sudah dievaluasi. State final ditampilkan terpisah. Reset development mengakhiri log lama dan membuat sesi bersih; log lama tetap terpisah di ekspor.
-
-## Kondisi eksperimen
-
-Atur `.env.local` dari `.env.example` sebelum memulai sesi:
-
-```dotenv
-AUI_EXPERIMENT_CONDITION=ADAPTIVE
-AUI_RESEARCH_MODE=true
-NEXT_PUBLIC_FER_INTERVAL_MS=1000
-```
-
-Ganti kondisi menjadi `NON_ADAPTIVE` untuk kontrol. Restart Next.js setelah mengubah environment. Nilai selain dua kondisi tersebut ditolak; tidak ada dropdown kondisi di UI. Server meneruskan kondisi tetap ke sesi materi, sehingga perubahan environment/props tidak mengubah konstruktor sesi yang sedang berjalan. Halaman materi dirender dinamis agar server membaca konfigurasi runtime. Refresh atau berpindah materi berarti sesi baru; penguncian bukan sistem randomisasi atau pengelolaan partisipan.
-
-ADAPTIVE: FER tetap opt-in; agregasi dan engine dapat mengubah UI. NON_ADAPTIVE: materi yang sama, FER opsional dengan persetujuan, agregasi/logging boleh berjalan, mode selalu DEFAULT. Tidak ada debug/simulasi pada NON_ADAPTIVE. Debug juga tidak ditampilkan pada production maupun ketika `AUI_RESEARCH_MODE=true`, termasuk `pnpm dev`. Gunakan mode penelitian saat pengambilan data; jangan memakai log development yang mempunyai pengulangan lifecycle React Strict Mode sebagai sesi partisipan.
-
-## Logging, retensi, dan ekspor
-
-Event utama: SESSION_STARTED/ENDED, FER_PREDICTION, AFFECTIVE_WINDOW_EVALUATED, ADAPTATION_TRIGGERED, UI_MODE_CHANGED, ASSISTANCE_OFFERED/ACCEPTED/DISMISSED, MANUAL_OVERRIDE. Event tambahan FER_STATUS_CHANGED dan RECOVERY_STARTED menjelaskan perubahan lifecycle.
-
-Setiap event memuat sequence, timestamp UTC, elapsedMs, sessionId, condition, source, mode dan affective state final terakhir. Event terkait menambahkan emotion/confidence, status prediksi, ID stream/urutan capture, hasil pemakaian sampel, window/count/ratio, previousMode, ruleId dan reason. Raw prediction dan state agregasi tidak disamakan dengan mode UI. Hanya atribut numerik dan label dicatat; tidak ada Blob kamera, image, video, atau probabilitas lengkap pada log.
-
-Ekspor JSON membungkus `sessions[]` dan `validation[]`. Tiap sesi mencantumkan konteks materi, sumber, kondisi, konfigurasi, startedAt/endedAt, `monotonicOriginMs`, jumlah event tertahan/hilang, dan `complete`. Untuk analisis waktu window/capture: kurangi koordinat monotonik dengan `monotonicOriginMs` agar mendapatkan offset relatif terhadap awal sesi. Timestamp event dibuat dari anchor waktu dinding awal + selisih clock monotonik, sehingga perubahan jam dinding selama sesi tidak mengubah urutan durasi.
-
-Retensi dan batas keandalan:
-
-- Buffer hanya RAM pada halaman materi, bukan localStorage, database, atau backend penelitian. Reload, navigasi, browser crash, atau penutupan tab menghilangkan buffer. Event akhir yang terjadi pada unmount tidak otomatis disimpan ke disk.
-- Maksimum 10000 event per sesi; satu slot dicadangkan untuk SESSION_ENDED. Saat penuh, event baru tidak menimpa event lama; penghitung kehilangan naik dan UI menampilkan peringatan. Log tersebut tidak lengkap untuk penelitian. Ekspor berkala/sebelum batas tercapai dan tetapkan durasi sesi saat pilot.
-- Pergantian REAL/SIMULATION dan reset development menghasilkan sessionId baru. Ekspor boleh memuat beberapa sesi, tetapi tidak pernah mencampurkan event real dan mock di satu sessionId. Filter `source === REAL` untuk data partisipan.
-- **Ekspor log sementara** menandai sesi aktif belum final. **Akhiri sesi dan ekspor log** menghentikan FER/input, menambahkan SESSION_ENDED, mengunci sesi, dan membuat berkas JSON. Muat ulang untuk memulai sesi baru setelahnya.
-- Validasi lokal memeriksa identitas sumber/kondisi, urutan event, timestamp, batas sesi, jumlah event, dan kehilangan kapasitas. Ini validasi struktur, bukan pembuktian kelengkapan data setelah crash atau kebenaran FER.
-- Pastikan unduhan selesai, buka JSON, periksa semua `validation[].issues`, `complete`, serta `droppedEvents === 0`. Validasi dan cadangkan file di prosedur penelitian sebelum analisis; file download bukan penyimpanan otomatis yang andal. Kebijakan retensi file ekspor di luar browser ditentukan oleh protokol penelitian.
-
-## Pengujian dan hasil
-
-```powershell
-pnpm.cmd test:aui
-pnpm.cmd test
-pnpm.cmd exec tsc --noEmit
-pnpm.cmd lint
-pnpm.cmd build
-```
-
-Pengujian memakai `node:test` dan loader TypeScript in-memory mengikuti pengujian FER yang sudah ada; tidak memerlukan dependency test baru, webcam, atau model. Typecheck terpisah tetap diperlukan karena loader hanya transpile.
-
-Hasil validasi implementasi (5 November 2026): 31 unit test AUI lulus dan 8 regression test FER lulus. TypeScript, ESLint, dan production build lulus. Chromium headless lulus 6 pemeriksaan alur adaptive dengan clock virtual: perubahan sidebar Focus, terima/tolak bantuan dengan cooldown, recovery, manual override/disable, responsivitas mobile, dan ekspor final dengan sumber terpisah. Dua pemeriksaan tambahan pada server produksi NON_ADAPTIVE memastikan tampilan DEFAULT tanpa debug serta ekspor final valid. Tidak ada uncaught exception pada browser. Webcam fisik dan inferensi model nyata tidak dijalankan ulang dalam pekerjaan ini.
-
-Smoke test browser tambahan ada pada `scripts/test-aui-browser.cjs` dan memakai CDP bawaan Chromium, tanpa memasang dependency baru. Jalankan Chromium khusus pengujian dengan remote debugging pada port 9335 dan profil sementara, lalu jalankan `node scripts/test-aui-browser.cjs` ketika server development tersedia pada port 3001. Override endpoint lewat environment `AUI_CDP_URL` dan `AUI_TEST_URL`. Untuk server production NON_ADAPTIVE, gunakan `node scripts/test-aui-browser.cjs --production --non-adaptive`. Chromium harus mendukung CDP dan Node harus menyediakan global WebSocket (divalidasi dengan Node 22). Script memakai prediksi sintetis melalui kontrol UI dan clock virtual browser; tidak meminta kamera. Hasil/screenshot berada pada `.next/aui-browser-check/`, bukan data penelitian.
-
-| Cakupan | Pengujian |
-| --- | --- |
-| Mapping dan agregasi | Delapan label, Neutral/Happiness, negative tepat 60%, Surprise dalam penyebut, confidence di bawah/tepat batas, no_face/invalid/error, minimum sampel, batas waktu capture, window non-overlap. |
-| Aturan | Satu/dua window, persistence putus pada UNKNOWN/AMBIGUOUS/gap/duplikat, cooldown, tawaran bantuan, terima/tolak, recovery Focus/Assisted, pembatalan recovery, manual override, disable/re-enable. |
-| Lifecycle dan eksperimen | Stop/restart, token sesi lama, sumber terpisah, response terlambat, timer tertunda, mode aman saat gagal, NON_ADAPTIVE, kondisi server, visibilitas debug, sesi final tidak menerima data. |
-| Logging dan presentasi | Finalisasi/validasi ekspor, batas buffer dan event hilang, flags mode UI. |
-
-## Keterbatasan dan pilot testing
-
-Belum ada bukti penurunan cognitive load, diagnosis kognitif, kalibrasi confidence, validasi lintas partisipan, autentikasi, database penelitian, atau dashboard peneliti. Bantuan hanya memanfaatkan Pengantar dan urutan materi yang tersedia. Mode eksperimen dikonfigurasi per aplikasi, bukan randomisasi per akun. Kontrol manual menjadi bagian interaksi yang perlu dianalisis.
-
-Evaluasi pada pilot: akurasi/kalibrasi FER, kondisi pencahayaan dan pose, distribusi latensi/interval, proporsi window UNKNOWN, kecocokan window 10 detik dan minimum 8 sampel, threshold confidence/ratio, kebutuhan 2 window, cooldown 30 detik, recovery 1 detik, keterlihatan penawaran bantuan, pergerakan layout/scroll pada perangkat partisipan, serta kelengkapan ekspor. Jika banyak window tidak valid akibat inferensi lambat, revisi konfigurasi secara eksplisit setelah pilot, bukan menafsirkan data kosong sebagai stable/negative.
+`rule-engine.ts` masih memiliki cabang tanpa USER_APPROVED_V1: DEFAULT→FOCUS otomatis, tawaran Assisted setelah negatif lanjutan, recovery otomatis ke normal. Cabang itu untuk snapshot legacy dan regresi. **Bukan mekanisme dataset utama PILOT_D/user-approved.** `AUI_EXPERIMENT_CONDITION` juga bukan penentu kondisi dua blok penelitian; kondisi berasal `sequenceBlocks` dan snapshot.

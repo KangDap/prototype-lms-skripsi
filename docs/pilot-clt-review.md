@@ -1,14 +1,16 @@
-# Lembar peninjauan terjemahan CLT khusus pilot
+# Peninjauan bahasa CLT khusus pilot
 
-Kode peserta: ______  ID sesi: ______  Tanggal: ______  Peninjau: ______
+Terverifikasi 20 Desember 2026. Definisi utama pada `src/features/research/clt.ts` sekarang **id-source-approved-1 / APPROVED / SOURCE**. APPROVED adalah status kesiapan aplikasi, bukan bukti validasi psikometrik. `PilotReview` masih menampilkan label draf untuk bahan peninjauan; ini tidak mengubah status definisi utama.
 
-Versi instrumen Indonesia: ______  Bahan bilingual: table11-en-id-review-1.
+Bahan bilingual `table11-en-id-review-1` berada di `clt-bilingual.ts`. Route /pilot-review hanya tersedia pada sesi TEST/PILOT berstatus COMPLETED, bukan MAIN. Tabel Inggris–Indonesia dapat dicetak; tidak diberikan sebagai bagian respons CLT utama dan tidak dihitung ke skor. Source mencantumkan Krieglstein et al. (2023), Table 11, DOI https://doi.org/10.1007/s10648-023-09738-0 dan CC BY 4.0.
 
-Buka `/pilot-review` setelah peserta menyelesaikan kedua materi dan kedua CLT pada sesi PILOT/TEST. Cetak tabel Inggris–Indonesia yang tersedia. Jangan memberikan bahan bilingual selama pengisian CLT utama. Teks Inggris dari Table 11 Krieglstein et al. (2023), DOI https://doi.org/10.1007/s10648-023-09738-0, lisensi CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Draf Indonesia disediakan peneliti, belum tervalidasi.
+## Format pencatatan terpisah
 
-Minta peserta menjelaskan makna pernyataan dengan kata sendiri. Tanyakan istilah yang sulit dipahami, apakah makna Indonesia sesuai dengan Inggris, dan apakah ada saran redaksi. Bila peserta tidak cukup memahami Inggris, catat keterbatasan tersebut dan gunakan masukan sebagai keterpahaman Indonesia saja. Jangan mengarahkan peserta ke jawaban skala tertentu.
+Kode sesi/kode peserta: ______  Tanggal: ______  Versi instrumen: ______
 
-| Butir | Pemaknaan peserta | Istilah sulit/perbedaan makna | Saran redaksi |
+Minta peninjau menjelaskan makna, istilah sulit, perbedaan makna Inggris–Indonesia dan saran redaksi. Jika kemampuan Inggris terbatas, catat bahwa masukan hanya tentang keterpahaman Indonesia. Jangan mengarahkan jawaban skala.
+
+| Butir | Pemaknaan | Istilah sulit/perbedaan makna | Saran |
 |---|---|---|---|
 | ICL1 | | | |
 | ICL2 | | | |
@@ -26,8 +28,6 @@ Minta peserta menjelaskan makna pernyataan dengan kata sendiri. Tanyakan istilah
 | GCL6 | | | |
 | GCL7 | | | |
 
-Catatan umum keterpahaman: ______
+Catatan/keputusan peneliti dan pembimbing: ______
 
-Keputusan revisi oleh peneliti/pembimbing: ______
-
-Simpan lembar ini terpisah dari jawaban CLT utama; tidak dihitung ke skor ICL/ECL/GCL. Perubahan redaksi setelah review harus mendapat versi instrumen baru dan diterapkan pada sesi baru. Umpan balik pilot tidak otomatis membuktikan validitas terjemahan.
+Aplikasi tidak menyimpan feedback review ini; catat dan simpan di luar jawaban utama. Perubahan redaksi harus mendapat versi baru dan hanya berlaku untuk sesi baru. Keberadaan halaman atau template ini tidak membuktikan review benar-benar dilaksanakan. Proses penerjemahan/peninjauan yang dipakai pada skripsi harus mengikuti catatan peneliti.

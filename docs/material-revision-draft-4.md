@@ -1,5 +1,7 @@
 # Revisi materi — statistics-id-draft-4
 
+> **ARSIP REVISI ? dibaca ulang 20 Desember 2026.** Isi di bawah mencatat pekerjaan pada saat revisi, bukan konfigurasi aktif atau bukti pengujian versi akhir. Untuk source of truth gunakan [Konteks Bab IV](THESIS_CHAPTER4_CONTEXT.md), [indeks docs](README.md) dan source main/8d3f247. Pernyataan belum diuji mengacu waktu revisi; tidak membuktikan peneliti tidak pernah menguji sesudahnya. PILOT_D dan status APPROVED sekarang dijelaskan pada dokumen aktif.
+
 ## Status pengerjaan
 
 Audit dan implementasi dilakukan melalui pembacaan serta pengeditan source. Aplikasi, server, build, lint, typecheck, pengujian otomatis, webcam, dan simulasi tidak dijalankan. Tidak membuat data sesi baru, menghapus data, atau melakukan commit/push. Model FER, windowing, state machine AUI, CLT, alur eksperimen, jumlah soal dan penskoran tidak diubah.

@@ -50,4 +50,5 @@ next-env.d.ts
 /.research-data/
 /services/fer/models/*.onnx
 /services/fer/models/*.sha256
+/services/fer/models/*.pt
 /config/*.tmp

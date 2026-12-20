@@ -1,55 +1,54 @@
-# PILOT_D — negative occurrence accumulation
+# PILOT_D — akumulasi kejadian negatif
 
-PILOT_D adalah konfigurasi aktif sementara untuk sesi baru, melalui default kode dan alokasi `allocation-occurrence-v1`. Jenis alokasi tetap PILOT. Parameter ini eksperimental dan belum tervalidasi secara ilmiah. BASELINE dan PILOT_A/B/C tidak diubah. Tidak ada data sesi lama atau snapshot lama yang dimigrasikan.
+Terverifikasi 20 Desember 2026. Profil pada `src/features/aui/config.ts` dan snapshot seluruh 30 sesi dataset akhir November adalah **PILOT_D**. Manifest aktif sekarang MAIN / PILOT_D / approved=true, versi `allocation-30-participants-final`; bukan lagi manifest PILOT `allocation-occurrence-v1`. Nama profil tetap PILOT_D meskipun dipakai pada MAIN. Persetujuan operasional tidak menyatakan threshold tervalidasi ilmiah.
 
-| Parameter | PILOT_C | PILOT_D |
-|---|---:|---:|
-| Window non-overlapping | 5.000 ms | 10.000 ms |
-| Interval sampling | 1.000 ms | 1.000 ms |
-| Minimum valid | 4 | 7 |
-| Confidence minimum | 0,40 | 0,40 |
-| Minimum negatif | Tidak ditetapkan terpisah | 3 |
-| Rasio negatif / valid | 0,60 | 0,30 |
-| Window negatif berturut-turut | 2 | 1 |
-| Rasio stable | 0,60 | 0,60 |
-| Window stable berturut-turut | 2 | 2 |
-| Cooldown | 30.000 ms | 30.000 ms |
-| Recovery delay | 1.000 ms | 1.000 ms |
-| Dialog timeout | 30.000 ms | 30.000 ms |
-| Offer suppression | 30.000 ms | 30.000 ms |
+## Parameter
 
-## Evaluasi window
+| Parameter | Nilai |
+|---|---:|
+| windowDurationMs | 10000 |
+| samplingIntervalMs | 1000 |
+| minValidSamples | 7 |
+| confidenceThreshold | 0,40 |
+| minNegativeSamples | 3 |
+| negativeRatioThreshold | 0,30 |
+| requiredConsecutiveWindows | 1 |
+| stableRatioThreshold | 0,60 |
+| requiredStableWindows | 2 |
+| adaptationCooldownMs | 30000 |
+| recoveryDurationMs | 1000 |
+| offerTimeoutMs | 30000 |
+| offerSuppressionMs | 30000 |
+| negativeWindowPolicy | OCCURRENCE_ACCUMULATION |
+| interactionPolicy sesi baru | USER_APPROVED_V1 |
 
-PILOT_D menggunakan `negativeWindowPolicy: OCCURRENCE_ACCUMULATION` dan `minNegativeSamples: 3`. Sampel negatif boleh berbeda label dan terseling sampel lain. Anger, Contempt, Disgust, Fear, Sadness tetap kelompok negatif; Neutral/Happiness stable; Surprise ambiguous. Semua dihitung valid jika prediksi sah dan confidence minimal 0,40. no_face, error, prediksi tidak valid, dan confidence rendah tidak masuk penyebut rasio.
+Sumber: `AUI_PROFILES.PILOT_D`, overlay `USER_APPROVED_CONFIG`, `research/store.ts:createStudy`. Seluruh parameter disalin saat pembuatan sesi; pemulihan sesi mempertahankan snapshot lama.
 
-Window selesai dikategorikan INVALID jika valid < 7; jika cukup valid, NEGATIVE apabila negatif >= 3 dan negatif/valid >= 0,30; berikutnya STABLE apabila rasio stable >= 0,60; sisanya OTHER. NEGATIVE diprioritaskan ketika ambang negatif dan stable sama-sama tercapai, sehingga 3 negatif + 6 stable + 1 ambiguous tetap dapat memicu tawaran. Log menyimpan kedua flag kualifikasi dan alasan prioritas ini.
+## Keputusan window
 
-Contoh: 3/7 dan 3/10 memenuhi; 2/7 tidak; 4/6 INVALID. Evaluasi terjadi setelah window selesai, bukan ketika hitungan ketiga tercapai. Sampel mengikuti bucket waktu capture [awal, akhir), hanya sekali. Hitungan negatif tidak dibawa ke window berikutnya. Mekanisme penanganan jeda timer lama tetap: window kedaluwarsa tidak memicu tawaran, gap panjang diringkas oleh window kosong terakhir. Window parsial dibuang saat input berhenti atau manual override sebagaimana sebelumnya.
+Window 10 detik non-overlapping, berdasarkan waktu capture [awal,akhir). Negatif adalah Anger/Contempt/Disgust/Fear/Sadness; stable Neutral/Happiness; ambiguous Surprise. Valid mensyaratkan status/model contract sah dan confidence≥0,40. Invalid/no_face/low confidence dikeluarkan dari penyebut.
 
-## State machine dan logging
+```text
+valid <7                                      -> INVALID
+valid >=7 dan negatif >=3 dan negatif/valid>=0,30 -> NEGATIVE
+selain itu, stable/valid>=0,60                  -> STABLE
+selain itu                                    -> OTHER
+```
 
-Window negatif hanya menawarkan dialog ketika ADAPTIVE, enabled, DEFAULT, belum ada tawaran, dan cooldown/suppression selesai. Mode tetap DEFAULT sampai peserta memilih FOCUS/ASSISTED; penolakan, penutupan dan timeout mempertahankan DEFAULT serta suppression. Recovery dua window stable memulihkan sinyal tanpa membatalkan mode pilihan pengguna. NON_ADAPTIVE tetap mencatat FER/window dan tidak menawarkan adaptasi.
+NEGATIVE diprioritaskan bila ambang stable juga terpenuhi. Label negatif tidak harus sama atau berturut-turut; jumlah tidak dibawa ke window berikutnya. 3/7 dan 3/10 memenuhi, 2/7 tidak, 4/6 INVALID. Evaluasi menunggu window selesai. Latensi request dan sampel tidak valid dapat membuat minimum tidak tercapai; jeda 1 detik bukan janji sepuluh hasil/window.
 
-`AFFECTIVE_WINDOW_EVALUATED` menyimpan total/valid/negative/stable/ambiguous, rasio, status, reason, dan flag negativeQualified/stableQualified. Waktu awal/akhir tersedia sebagai waktu monoton episode dan ISO (`startedAtIso`, `endedAtIso`). `state` lama dipertahankan untuk kompatibilitas: NEGATIVE_AFFECT, STABLE, AMBIGUOUS, UNKNOWN masing-masing mewakili NEGATIVE, STABLE, OTHER, INVALID.
+## Integrasi UI dan log
 
-`AUI_TRIGGER_ELIGIBILITY` mencatat keputusan aktual engine, alasan, blocker, kondisi, enabled, mode, status tawaran, dan sisa cooldown. Blocker mencakup window invalid/tidak negatif/kedaluwarsa/duplikat, NON_ADAPTIVE, adaptasi nonaktif, mode bukan DEFAULT, dialog terbuka, dan cooldown/suppression. Event ini tersedia pada JSON serta CSV AUI-EVENTS; CSV menambah status/alasan window dan kolom eligibility. Karena keputusan ditulis untuk setiap window D, AUI-EVENTS dapat berisi baris meskipun tidak pernah ada tawaran. Event ini bukan bukti tawaran ditampilkan; gunakan ADAPTATION_OFFER_SHOWN untuk itu.
+Window negatif hanya membuka dialog bila ADAPTIVE, enabled, mode DEFAULT, dialog belum terbuka dan cooldown/suppression selesai. Peserta memilih Focus, Assisted atau TIDAK. Kontrol manual juga tersedia. Dua window stable memulihkan sinyal setelah cooldown dan delay 1s, tanpa membatalkan mode pilihan. NON_ADAPTIVE mencatat window/eligibility tetapi tidak menawarkan.
 
-Snapshot sesi baru menyalin seluruh profil, termasuk minNegativeSamples, policy, timeout, suppression dan interactionPolicy. Label sumber REAL/SIMULATION dan event lama tetap dipertahankan. Tidak ada foto/video yang ditambahkan. Storage lokal dan pipeline pengiriman event tidak diubah.
+D menambah `status/reason/negativeQualified/stableQualified` dan waktu ISO pada window, serta event `AUI_TRIGGER_ELIGIBILITY`. Blocker dapat tumpang tindih. JSON dan CSV AUI-EVENTS memuat eligibility, sehingga file tidak harus kosong jika tidak ada tawaran.
+
+Detail aturan/pseudocode: [aui-rule-base.md](aui-rule-base.md). Tampilan: [aui-reading-redesign.md](aui-reading-redesign.md). Penulisan hasil: [THESIS_CHAPTER4_CONTEXT.md](THESIS_CHAPTER4_CONTEXT.md).
 
 ## Mengganti profil
 
-Di pengaturan peneliti, buka konfigurasi alokasi, pilih PILOT_C atau PILOT_D, perbarui versi alokasi, lalu simpan. Alternatif sebelum deployment: ubah `profileId` dan `version` pada `config/research-allocation.json`. Default untuk pembuatan sesi tanpa pilihan eksplisit ada pada `DEFAULT_PILOT_PROFILE` di `src/features/aui/config.ts`; pilihan alokasi eksplisit tetap diutamakan. Profil pada form sesi manual hanya mengatur sesi manual tersebut.
+Peneliti dapat memilih profil pada konfigurasi alokasi, naikkan versi dan simpan, atau edit `config/research-allocation.json` sebelum distribusi. MAIN mengikuti profil yang disetujui/override server. Form sesi manual tidak mengganti manifest. Gunakan sesi baru; tidak ada migrasi data lama.
 
-Gunakan sesi baru untuk pergantian profil. Melanjutkan sesi lama tetap memakai snapshot lama. Semua profil pilot memakai interval dari profil, bukan environment override. Panel Debug AUI menampilkan profil, confidence, minimum negatif, hasil window dan eligibility; pembatasan debug TEST/ADAPTIVE/development tetap berlaku. Roster PILOT tidak otomatis membuka debug.
+## Versi model
 
-## Pemeriksaan manual oleh peneliti
-
-- Pastikan sesi baru menyimpan PILOT_D, minValid 7, minNegative 3, confidence 0,40 dan interval 1 detik.
-- Periksa kasus 3/7, 3/10, 2/7, 4/6 dan campuran negatif/stable/Surprise pada log window selesai.
-- Pastikan dialog meminta persetujuan, penolakan/timeout tersupresi, mode pilihan bertahan, dan NON_ADAPTIVE tidak mendapat tawaran.
-- Periksa JSON dan AUI-EVENTS, timestamp, sumber REAL/SIMULATION dan alasan eligibility.
-- Ganti ke PILOT_C dengan sesi baru; pastikan aturan 5 detik, minimum 4, rasio 60%, dua window tetap berlaku. Pastikan sesi lama mempertahankan snapshot sebelumnya.
-
-Interval 1 detik tidak menjamin sepuluh hasil per window: latensi inferensi, tab tersembunyi, wajah tidak terdeteksi dan confidence rendah dapat mengurangi sampel valid. Tawaran sekitar 10 detik hanya mungkin dalam kondisi ideal.
-
-Implementasi diperiksa melalui pembacaan kode. Aplikasi, build, lint, test dan simulasi tidak dijalankan. Skenario uji ditambahkan ke `scripts/test-aui.cjs` untuk dijalankan peneliti nanti. Tidak ada commit/push maupun penghapusan data.
+Branch `main` memakai EmotiEffLib 1.1.1, model `enet_b0_8_best_vgaf`, ONNX Runtime CPU, delapan label. Source dari branch lain bukan acuan dokumentasi ini. Profil AUI tidak membuktikan identitas model; respons HTTP memiliki model, tetapi log penelitian per prediksi tidak menyalin seluruh metadata respons.

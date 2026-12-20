@@ -1,68 +1,54 @@
-# Panduan integrasi FER yang sudah tersedia
+# Integrasi FER pada branch main
 
-Dokumen ini direkonstruksi dari audit kode karena berkas yang ditautkan README belum tersedia pada checkout awal pekerjaan AUI. Layanan inferensi tidak dibuat ulang. Untuk agregasi/adaptasi yang ditambahkan di atasnya, lihat [Rule-Based AUI](aui-rule-base.md).
+Terverifikasi 20 Desember 2026, commit 8d3f247. Runtime mandiri ada pada `services/fer`, bukan bergantung pada interpreter/source fer-playground. Model utama adalah **EmotiEffLib 1.1.1, enet_b0_8_best_vgaf.onnx, ONNX Runtime CPU**. Source branch uas-ml/RAF-DB bukan acuan dokumen ini.
 
-## Arsitektur
+## Aktivasi dan komunikasi
 
-Pada sesi penelitian, browser meminta FER aktif otomatis ketika masuk fase belajar materi. Izin kamera bawaan browser tetap diperlukan saat belum diberikan; tidak ada tombol aktivasi atau persetujuan tambahan di aplikasi. Halaman FER mandiri tetap menyediakan kontrol manual. `FERSession` mengirim JPEG 640×480 melalui HTTP ke FastAPI lokal. `services/fer/pipeline.py` memakai EmotiEffLib 1.1.1 dengan `enet_b0_8_best_vgaf`, engine ONNX CPU, dan Haar Cascade default. Jika beberapa wajah terdeteksi, wajah terbesar diproses.
+`ResearchSessionProvider` hanya mengaktifkan kamera jika sesi telah dimuat, panduan dikonfirmasi, status LEARNING dan route sesuai materi blok aktif. Berlaku untuk ADAPTIVE maupun NON_ADAPTIVE. Kamera berhenti pada pretest, posttest, CLT, dashboard, course, pengaturan, tab hidden dan pagehide. Browser tetap meminta izin webcam jika belum diberikan; otomatis bukan melewati izin browser.
 
-Delapan label asli: Anger, Contempt, Disgust, Fear, Happiness, Neutral, Sadness, Surprise. Status no_face dan invalid_prediction memiliki emotion/confidence/probabilities null. Client memvalidasi versi kontrak, metadata, label, dan konsistensi probabilitas sebelum memublikasikan sampel.
+`FERSession.start` memeriksa health, meminta getUserMedia video ideal 640×480/facingMode=user/audio=false, lalu menangkap video tersembunyi dengan canvas. JPEG 640×480 kualitas 0,85 dikirim **langsung browser ke FastAPI**. Tidak ada MediaRecorder atau penyimpanan frame/crop/video pada jalur source yang diaudit.
 
-Tidak ada perekaman audio atau penyimpanan raw image/video. Frame hanya dipakai untuk inferensi. Browser menghentikan kamera dan membatalkan request ketika stop, error, tab tersembunyi, pagehide, atau meninggalkan materi. Token generation menolak hasil async yang terlambat.
+Jeda konfigurasi 1000 ms diterapkan setelah inferensi sebelumnya selesai; cadence aktual lebih lambat karena capture/encode/transport/inferensi. Timeout default 10000 ms. Hanya satu request per FERSession; backend Lock menolak request bersamaan dengan HTTP 429. `AdaptiveProvider` menerima sampel untuk windowing; FastAPI tidak menjalankan rule AUI.
 
-## Menjalankan layanan lokal
+## Deteksi dan preprocessing
 
-Pembaruan 12 November 2026: setup dan launcher mandiri sekarang tersedia pada [lab-setup.md](lab-setup.md). Setelah pengguna menjalankan setup, `pnpm.cmd lab` atau `pnpm.cmd lab:dev` memakai interpreter `services/fer/.venv`, bukan environment `fer-playground`. Script belum dijalankan pada revisi ini; petunjuk environment lama di bawah tetap dapat dipakai untuk startup manual yang sebelumnya sudah berjalan.
+`FERPipeline` memuat recognizer sekali saat startup. Default `FER_DETECTOR=haar`: OpenCV `haarcascade_frontalface_default.xml`, grayscale, scaleFactor=1.1, minNeighbors=5, minSize=(60,60). Bounding box dibatasi frame; jika beberapa wajah, area terbesar dipilih. Tidak ada face alignment/liveness/verifikasi identitas eksplisit.
 
-Environment yang sudah tersedia pada workspace ini berada di `fer-playground/.venv`, bukan `services/fer/.venv`. Dari root `prototype-lms-skripsi`, gunakan:
+JPEG diperiksa oleh Pillow (maksimum dimensi input 1920×1080 dan body 1.000.000 byte), decode BGR OpenCV lalu resize 640×480. Crop dikonversi ke RGB. EmotiEffLib ONNX melakukan resize 224×224, /255, mean [0.485,0.456,0.406], std [0.229,0.224,0.225], float32 NCHW batch satu. Panggilan `predict_emotions(rgb,logits=False)` memakai softmax; confidence adalah maksimum probabilitas.
 
-```powershell
-& "..\fer-playground\.venv\Scripts\python.exe" -m uvicorn app:app --app-dir services/fer --host 127.0.0.1 --port 8000
-```
+Opsi MediaPipe tersedia melalui FER_DETECTOR dan FER_FACE_MODEL: Tasks FaceDetector CPU/VIDEO, min_detection_confidence=0.5, membutuhkan paket/model tambahan yang tidak ada dalam requirements standar. Peneliti telah mengonfirmasi tidak mengubah detector saat setup lab; penggunaan Haar dalam laporan eksperimen didasarkan default source dan konfirmasi tersebut, bukan field detector pada ekspor penelitian.
 
-Provider kamera berada pada layout LMS agar indikator wajah tersedia di semua halaman. Kamera hanya aktif selama fase belajar dan berhenti pada evaluasi maupun halaman lain. Tidak ada preview/persiapan kamera tambahan pada alur responden; lihat [alur LMS penelitian](research-flow.md).
+## Keluaran
 
-Gunakan environment Python yang sebelumnya sudah berhasil untuk FER. Jika menyiapkan environment baru, jalankan dari root aplikasi:
+Delapan kelas: Anger, Contempt, Disgust, Fear, Happiness, Neutral, Sadness, Surprise. Pipeline memeriksa bentuk (1,8), angka finite 0–1, jumlah probabilitas sekitar 1 dan label argmax; browser memvalidasi ulang melalui `parsePrediction`.
 
-```powershell
-python -m venv services/fer/.venv
-services/fer/.venv/Scripts/python.exe -m pip install -r services/fer/requirements.txt
-services/fer/.venv/Scripts/python.exe -m uvicorn app:app --app-dir services/fer --host 127.0.0.1 --port 8000
-```
+Respons: schema_version=1, status, face_detected, face_count, emotion/confidence/probabilities (nullable), timestamp UTC, latency_ms, model, detector. no_face bukan Neutral; invalid_prediction tidak menjadi emosi negatif/stable. Probabilitas dan metadata HTTP tidak seluruhnya disalin ke event penelitian.
 
-Model harus sudah tersedia di cache pengguna Python yang menjalankan layanan:
+`FaceIndicator` menampilkan satu badge “Wajah terdeteksi: label, confidence%” untuk satu wajah dengan prediksi ok dan usia capture/received maksimal 5 detik. Status lain: kamera nonaktif/bermasalah, menunggu deteksi, tidak terdeteksi, beberapa wajah, prediksi tidak tersedia. Label dapat ditampilkan walaupun confidence di bawah threshold AUI. Mapper tidak mengecualikan multi-face; indikator dan eligibility agregasi mempunyai fungsi berbeda.
 
-```text
-~/.emotiefflib/enet_b0_8_best_vgaf.onnx
-```
+## Endpoint dan penanganan gagal
 
-Service sengaja gagal dengan pesan eksplisit bila model tidak ada; tidak mengunduh model saat startup. Jangan mengganti model atau urutan label tanpa memperbarui kontrak dan validasinya. Tidak ada import runtime dari `fer-playground`.
+- GET /health: ready, schema_version, model, detector, labels.
+- POST /predict: image/jpeg; 400 empty/bad image, 413 >1MB, 415 content type, 429 busy, 500 inference error.
+- CORS eksplisit localhost:3000 dan 127.0.0.1:3000; wildcard ditolak. Respons no-store.
+- Timeout/HTTP error/kontrak rusak/izin atau kamera gagal menghentikan stream dan membersihkan sampel; tombol Coba kamera lagi tersedia. Materi tetap dapat dibaca.
+- Generation token, stream/sequence dan capture-time menolak hasil async lama. Restart memulai window baru.
 
-Di terminal lain:
+## Model dan setup lokal
 
-```powershell
-pnpm.cmd dev
-```
+Model harus ada di `~/.emotiefflib/enet_b0_8_best_vgaf.onnx`; pipeline memeriksa keberadaannya dan gagal sebelum library dipanggil bila hilang. Tidak mengunduh model otomatis saat startup. Setup menyalin model lokal dari paket atau cache dan menyamakan SHA-256.
 
-Salin pengaturan `.env.example` ke `.env.local` bila diperlukan. API URL default `http://127.0.0.1:8000`. Jeda default kini 1000 ms setelah request selesai, timeout 10000 ms. Capture dan inferensi serial; latensi membuat interval hasil aktual lebih panjang. AUI tidak mengasumsikan jumlah hasil selalu 10 per window.
-
-Origin default yang diizinkan service adalah `http://localhost:3000` dan `http://127.0.0.1:3000`. Untuk port lain, atur `FER_ALLOWED_ORIGINS` pada terminal Python sebelum startup; daftar dipisahkan koma, tanpa wildcard. Browser memerlukan localhost atau HTTPS untuk kamera.
-
-## Endpoint dan opsi detector
-
-- `GET /health`: status ready, versi schema, model, detector, dan urutan labels.
-- `POST /predict`: body `image/jpeg`, maksimal 1 MB. Respons menyertakan status, face_count, label/confidence/probabilities bila valid, timestamp UTC dan latency_ms.
-- Default `FER_DETECTOR=haar`. Opsi `mediapipe` membutuhkan paket MediaPipe yang sesuai dan `FER_FACE_MODEL` yang menunjuk model detector lokal; lihat konfigurasi existing di `pipeline.py`. AUI tidak mengubah opsi tersebut.
-
-## Verifikasi dan troubleshooting
+Panduan lengkap: [lab-setup.md](lab-setup.md). Perintah berikut hanya petunjuk, tidak dijalankan dalam audit:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-node scripts/test-fer.cjs
+pnpm.cmd lab:setup
+pnpm.cmd lab
 ```
 
-Delapan regression test browser-session/HTTP contract dapat dijalankan tanpa kamera nyata. Pengujian Python existing ada pada `services/fer/test_api.py`; dependency pengujian tercantum di `requirements-dev.txt`.
+Launcher memakai services/fer/.venv, Uvicorn 127.0.0.1:8000 dan Next 127.0.0.1:3000. `lab:dev` untuk development; bukan otomatis sumber simulasi.
 
-Jika izin kamera ditolak, aktifkan izin pada browser dan coba lagi. Jika kamera digunakan aplikasi lain, tutup aplikasi tersebut. Jika service terputus/timeout, kamera dihentikan dan materi tetap dapat dibaca; periksa terminal Python dan CORS origin sebelum mengaktifkan kembali. Restart FER selalu memulai window agregasi baru.
+## Batas logging dan pengujian
 
-Pada development gunakan panel Debug AUI untuk melihat raw prediction dan agregasi. Panel tidak tersedia pada production, research mode, atau kondisi NON_ADAPTIVE. Confidence adalah keluaran model, bukan pengukuran cognitive load atau kebingungan.
+FER_PREDICTION menyimpan emotion/confidence/status, stream/sample sequence, capture monotonik, usedForAggregation, sumber dan konteks. Tidak menyimpan probabilitas lengkap, detector/model/face_count/latency per prediksi. Identitas model eksperimen didukung source versi yang cocok dan catatan pelaksanaan, bukan snapshot model tersendiri.
+
+Tes source tersedia di scripts/test-fer.cjs dan services/fer/test_api.py; real model test opsional. Tidak ada klaim hasil tes lulus atau akurasi ekspresi populasi penelitian dari audit statis ini. Lihat [audit dokumentasi](documentation-audit.md).

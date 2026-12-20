@@ -1,92 +1,47 @@
-# Paket localhost untuk PC lab
+# Paket localhost untuk PC lab — branch main
 
-Revisi 12 November 2026. Hanya berkas kode, konfigurasi contoh, script, dan dokumentasi yang ditambahkan/diedit. Setup, instalasi, aplikasi, build, lint, typecheck, dan tes belum dijalankan pada revisi ini sesuai permintaan pengguna.
+Terverifikasi 20 Desember 2026 terhadap `scripts/setup-lab.ps1`, `run-lab.cjs`, `package.json`, `config/research-allocation.json`. Panduan ini mendeskripsikan setup, bukan bukti langkah telah dijalankan di setiap PC.
 
-## Siapkan konfigurasi sekali
+## Konfigurasi bersama
 
-1. Saat LMS dijalankan oleh peneliti, buka ikon pengaturan pada halaman masuk atau menu profil bawah → Pengaturan penelitian.
-2. Masukkan password yang sama dengan `RESEARCHER_KEY` pada `.env.local`.
-3. Buka **Konfigurasi alokasi peserta**. Isi kode PC yang diizinkan, daftar kode peserta, urutan 1–4, jenis sesi, dan profil AUI. Peserta tidak mengisi atau memilih kondisi UI.
-4. Naikkan versi konfigurasi ketika mengubah isinya, lalu tekan **Simpan konfigurasi**.
-5. Hasil tersimpan pada `config/research-allocation.json`. Berkas yang sama disertakan ke seluruh salinan proyek untuk PC lab. Ekspor JSON draf tersedia bila ingin menyiapkan berkas terpisah; ekspor draf tidak otomatis menyimpan perubahan ke server.
+Manifest aktif: allocation-30-participants-final, MAIN, PILOT_D, profileApprovedForMain=true, PC1–PC5. Ada 30 kode penelitian (sequence 8/7/7/8) dan 5 kode pemeriksaan (sequence 1). Jangan menganggap semua record MAIN sebagai sampel final; gunakan daftar pelaksanaan dan dataset akhir yang sudah dipilih peneliti.
 
-Konfigurasi bawaan hanya contoh pemeriksaan teknis: urutan awal `TEST001`–`TEST004` adalah 1–4, PC `LAB01`–`LAB04`, jenis TEST, profil PILOT_C. Lihat [parameter pilot](pilot-c.md) dan versi alokasi pada berkas konfigurasi aktif. Ganti daftar/versinya sesuai rancangan sebelum penelitian. Penentuan pembagian peserta tetap dilakukan peneliti; aplikasi tidak mengacak, membagi berdasarkan PC, atau menyesuaikan urutan secara otomatis.
+Konfigurasi diubah melalui Ruang peneliti → pengaturan/alokasi, naikkan versi lalu simpan. Import JSON hanya memuat draf; perlu Simpan untuk menerapkan ke server. Ekspor draf tidak menyimpan server. Distribusikan berkas yang sama ke tiap PC; tidak ada sinkronisasi otomatis. Sequence/kondisi tidak ditentukan kode PC. Tabel urutan ada di [research-flow.md](research-flow.md).
 
-| Urutan | Pertama | Kedua |
-|---|---|---|
-| 1 | A (Sampling Bias), Adaptive | B (Correlation vs Causation), Non-Adaptive |
-| 2 | A, Non-Adaptive | B, Adaptive |
-| 3 | B, Adaptive | A, Non-Adaptive |
-| 4 | B, Non-Adaptive | A, Adaptive |
+Metodologi dan CLT pada source sekarang APPROVED. MAIN juga mensyaratkan RESEARCHER_KEY dan profil disetujui. RESEARCH_MAIN_PROFILE boleh kosong jika memakai manifest; override berbeda ditolak entry.
 
-Kind TEST/PILOT/MAIN berlaku untuk daftar pada berkas itu. Status `profileApprovedForMain` hanya menyatakan pemilihan profil berdasarkan pilot; tidak menggantikan persetujuan instrumen dan metodologi. MAIN tetap diblokir sampai redaksi CLT dan protokol siap. `RESEARCH_MAIN_PROFILE` lama boleh dikosongkan jika memakai persetujuan profil dari berkas alokasi. Jika override environment berbeda dari profil alokasi MAIN, masuk peserta ditolak sampai konfigurasi disamakan.
+## Prasyarat
 
-## Alur peserta
+Windows, Git bila memakai clone, Node.js yang kompatibel dengan Next.js proyek, pnpm **12.9.1**, Python **3.11**, webcam, browser pendukung getUserMedia/IndexedDB/sessionStorage dan izin tulis disk. Setup mengecek Python 3.11; tidak memasang Git/Node/Python/pnpm. Versi Node aktual seluruh PC tidak disimpan pada dataset. Menyamakan versi runtime merupakan prosedur deployment, bukan fakta yang dapat disimpulkan dari source.
 
-- Buka `http://localhost:3000/`. Tampilan normal hanya dua kolom **Kode peserta**, **Kode PC**, tombol **Masuk**, serta ikon pengaturan tanpa teks tambahan.
-- Kode dinormalisasi ke huruf kapital. Contoh: `test001` dan `lab01` cocok dengan `TEST001` dan `LAB01`.
-- Backend lokal membaca konfigurasi privat dan menentukan urutan, jenis sesi, serta profil. Request peserta tidak boleh membawa pilihan AUI atau parameter eksperimen.
-- Kode tidak terdaftar/nonaktif dan kode PC tidak diizinkan ditolak. Satu kode PC adalah label komputer yang digunakan; tidak menentukan urutan materi.
-- Peserta masuk ke dashboard, membuka course/materi yang tersedia, lalu menjalani pretest → belajar → posttest → CLT pada halaman materi. Tidak ada guidance atau layar persetujuan aplikasi. FER aktif otomatis saat belajar, dengan izin kamera bawaan browser. Setelah CLT dikirim, peserta kembali ke course untuk materi berikutnya. CLT sudah memuat 15 redaksi draf peneliti; TEST/PILOT dapat digunakan untuk mencoba, MAIN tetap memerlukan persetujuan.
-- Retry permintaan masuk memakai ID dan secret yang sama untuk menghindari sesi ganda ketika respons hilang. Jika jaringan bermasalah, ulangi kode yang sama pada browser/tab yang sama.
-- Kode yang sudah mempunyai sesi selesai/dihentikan tidak membuat sesi baru lewat form masuk. Sesi aktif hanya dapat dilanjutkan melalui browser yang masih memiliki akses sesi atau dipulihkan oleh peneliti. Mengetahui kode peserta saja tidak memulihkan akses sesi aktif di browser lain.
-- Pilih **Keluar** pada menu profil sebelum menyerahkan PC ke peserta berikutnya. Aplikasi menyimpan checkpoint pembelajaran dan mengirim antrean sebelum melepas sesi browser. Keluar tidak menghapus hasil disk dan tidak mengirim jawaban kosong otomatis. Sesi belum selesai tetap dapat dipulihkan peneliti.
-- Halaman LMS memerlukan sesi; pengaturan tetap dapat dibuka tanpa sesi peserta, dengan password.
+Model **enet_b0_8_best_vgaf.onnx** disediakan lokal di services/fer/models atau melalui -ModelPath/cache pengguna. Model tidak diunduh otomatis saat startup. Runtime main tidak memuat checkpoint RAF-DB meskipun ada file lain pada disk.
 
-Server menyimpan versi dan digest konfigurasi pada setiap sesi baru. Perubahan konfigurasi berlaku untuk peserta baru; sesi lama memakai snapshot yang sudah tersimpan. Versi/digest juga ada pada ekspor CSV/JSON.
+## Setup dan launcher
 
-Karena server berjalan independen per PC, validasi duplikasi hanya mencakup data di PC tersebut. Pembagian kode secara unik dan pencatatan peserta lintas PC tetap dikelola peneliti dalam daftar induk. Mengubah berkas pada satu PC tidak memperbarui PC lain otomatis.
-
-## Paket FER mandiri
-
-Backend FER sudah berada di `services/fer`. Script baru tidak mengimpor kode atau memakai interpreter dari `fer-playground`.
-
-Prasyarat tiap PC: Windows, Python 3.11, Node.js yang sesuai proyek (disarankan menyamakan versi Node 22 yang dipakai prototipe), pnpm sesuai `packageManager`, dan webcam. Environment Python dibuat ulang pada PC tujuan; jangan membagikan folder `.venv` dari PC peneliti.
-
-Sertakan model yang sama pada:
-
-```text
-services/fer/models/enet_b0_8_best_vgaf.onnx
-```
-
-Model binary tidak ditambahkan Git dan tidak diunduh otomatis oleh script. Jika model pada PC peneliti masih berada di cache akun Windows `.emotiefflib`, setup bisa menyalinnya ke folder model paket. Pada PC tujuan, setup menyalin model paket ke cache akun Windows karena EmotiEffLib 1.1.1 membaca lokasi tersebut. Model berbeda tidak ditimpa diam-diam; SHA-256 ditampilkan/dicatat saat setup.
-
-Dari root `prototype-lms-skripsi`, jalankan sendiri:
-
-Hentikan layanan Next.js/FER lama sebelum setup/build dan sebelum memakai launcher gabungan.
+Perintah berikut adalah petunjuk; audit docs tidak menjalankannya.
 
 ```powershell
 pnpm.cmd lab:setup
-```
-
-Atau tentukan interpreter dan model secara eksplisit:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-lab.ps1 -PythonExecutable "C:\path\Python311\python.exe" -ModelPath "C:\path\enet_b0_8_best_vgaf.onnx"
-```
-
-Setup membuat `services/fer/.venv`, memasang kebutuhan Python, memasang dependensi LMS dengan lockfile, dan membangun LMS. Jika `.env.local` belum ada, template disalin; isi password peneliti sebelum membuka pengaturan. `-SkipBuild` tersedia untuk persiapan development. Instalasi paket dan build font memerlukan koneksi saat setup; script belum dijalankan atau diverifikasi pada revisi ini.
-
-Versi paket FER utama dikunci berdasarkan metadata environment yang sebelumnya digunakan: EmotiEffLib, OpenCV, ONNX, ONNX Runtime, NumPy, Pillow, Pydantic, Starlette, FastAPI, dan Uvicorn. Ini bukan klaim bahwa instalasi baru telah diuji.
-
-Setelah setup selesai, jalankan sendiri:
-
-```powershell
 pnpm.cmd lab
 ```
 
-Untuk development:
+setup-lab.ps1:
+1. Memastikan Python 3.11 dan pnpm.cmd tersedia.
+2. Membuat services/fer/.venv bila belum ada, mengecek versinya dan pip install requirements.txt.
+3. Menyalin model dari lokasi lokal ke paket/cache ~/.emotiefflib, membandingkan SHA-256 dan menolak konflik model, menulis .sha256.
+4. Memastikan manifest tersedia; menyalin .env.example ke .env.local hanya jika belum ada.
+5. pnpm install --frozen-lockfile dan build kecuali memakai -SkipBuild.
 
-```powershell
-pnpm.cmd lab:dev
-```
+RESEARCHER_KEY harus diisi peneliti. AUI_RESEARCH_MODE=true menyembunyikan debug; produksi juga tidak menampilkan debug. Profil/interval sesi pilot berasal snapshot, bukan override NEXT_PUBLIC_FER_INTERVAL_MS.
 
-Launcher memakai interpreter dari `services/fer/.venv`, memeriksa kesamaan model paket/cache, menyalakan FER di `127.0.0.1:8000`, menunggu health endpoint, lalu menyalakan LMS di port 3000. Buka `http://localhost:3000`. `Ctrl+C` menghentikan proses yang diluncurkan script; proses lain yang sudah memakai port tidak dihentikan. Launcher memakai port standar; pengaturan URL FER saat build harus tetap `http://127.0.0.1:8000`.
+run-lab.cjs mengecek venv/model/build produksi, model paket dan cache sama, manifest, serta port 8000/3000 bebas. Uvicorn berjalan pada 127.0.0.1:8000; setelah /health ready/model sesuai, Next start pada 127.0.0.1:3000. lab:dev memakai next dev; sumber REAL tetap default, simulasi perlu diaktifkan eksplisit pada sesi TEST ADAPTIVE yang memenuhi guard debug. Ctrl+C menghentikan proses launcher.
 
-## Membagikan ke lab
+Gunakan origin yang konsisten untuk akses browser dan API. Error “Origin permintaan ditolak” berasal guard kesamaan Origin, bukan password salah. FER mempunyai CORS localhost/127.0.0.1 eksplisit. Kamera membutuhkan localhost/HTTPS. Hanya perintah shell tidak dapat menghilangkan kewajiban izin webcam browser.
 
-Sertakan source proyek, lockfile, `config/research-allocation.json` yang sudah final, model ONNX, dan konfigurasi environment yang diperlukan. `.env.local` memuat password dan tidak dimasukkan Git. Siapkan paket untuk penggunaan lab yang Anda kelola.
+## Pemeriksaan dan backup
 
-Jangan menyertakan `.research-data`, database antrean browser, `node_modules`, `.next`, atau `.venv` dari sesi pengembangan sebagai data responden/paket instalasi. Buat dependensi/build pada PC tujuan dengan setup. Pastikan kode aplikasi, materi, instrumen, dan berkas alokasi sama di semua PC sebelum pengambilan data.
+Sebelum peserta berikutnya, gunakan Keluar agar checkpoint/antrean disimpan. Jangan tutup tab saat status penyimpanan gagal; gunakan retry dan hubungi peneliti. Hasil tiap PC berada pada .research-data atau RESEARCH_DATA_DIR di luar public; backup folder serta ekspor. Data bukan dikirim ke database pusat. Token, password dan data responden tidak disertakan dalam repo.
 
-Hasil responden tetap berada di `.research-data` masing-masing PC. Ekspor dan backup setelah sesi sesuai [panduan penelitian](research-flow.md). Penggabungan data tidak menjadi otomatis/terpusat hanya karena konfigurasi alokasinya sama.
+Pemulihan sesi dari ruang peneliti merotasi token; gunakan browser yang benar jika masih ada antrean lokal. Tidak ada jaminan pemulihan antrean dari browser/profil/PC lain. Duplikasi kode antarPC harus dicegah daftar induk peneliti.
+
+Status instalasi/build/test setiap PC perlu catatan pelaksanaan terpisah. Artefak .next bukan bukti semua tes lulus. Ikuti dokumentasi pada branch main untuk mengulang versi eksperimen, bukan branch tugas lain.

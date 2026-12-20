@@ -1,6 +1,6 @@
-# Modul pembelajaran — statistics-id-draft-4
+# Modul pembelajaran ? statistics-id-draft-4
 
-Teks orisinal Bahasa Indonesia dengan rujukan konseptual OpenStax, Introductory Statistics 2e. Materi untuk ditinjau sebelum pengambilan data. Judul modul dan ID subbab dipertahankan. Berkas ini merupakan salinan baca; sumber aplikasi berada pada `src/features/research/content.ts`.
+Terverifikasi 20 Desember 2026 pada main/8d3f247. Salinan baca ini diselaraskan dengan content.ts; isi aplikasi tidak diubah. Snapshot 30 sesi akhir mempunyai teks/visual/tabel yang sama. Istilah draft-4 adalah identitas versi konten, bukan bukti materi tidak digunakan. Bantuan kontekstual memakai contextual-content.ts dan dijelaskan pada aui-reading-redesign.md.
 
 # Sampling Bias
 
@@ -16,6 +16,8 @@ Pengambilan sampel digunakan untuk memperoleh informasi tentang suatu populasi m
 - Menilai kesesuaian generalisasi hasil survei dan mengusulkan perbaikan rancangan.
 
 ## 1. Populasi dan Sampel
+
+Perkiraan 3–4 menit (bukan batas waktu paksa).
 
 Populasi dalam statistika adalah keseluruhan unit yang menjadi sasaran suatu penelitian. Unit tersebut dapat berupa orang, benda, kejadian, atau hasil pengukuran. Populasi perlu dibatasi menurut karakteristik, tempat, dan waktu agar sasaran kesimpulannya jelas. Sebagai contoh, populasi survei transportasi dapat didefinisikan sebagai seluruh mahasiswa aktif pada sebuah kampus dalam semester tertentu.
 
@@ -33,11 +35,13 @@ Representativitas menunjukkan sejauh mana sampel mencerminkan karakteristik popu
 
 Generalisasi adalah perluasan kesimpulan dari data yang diamati kepada populasi sasaran. Dasarnya harus ditelaah melalui kerangka sampel, teknik pemilihan, dan pola respons. Banyaknya responden atau kesamaan satu karakteristik saja belum cukup menjamin bahwa hasil berlaku bagi seluruh populasi.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Pada survei transportasi, apa perbedaan antara menggunakan daftar seluruh mahasiswa aktif dan hanya daftar pengguna bus sebagai kerangka sampel?
 
 ## 2. Teknik Sampling dan Sumber Bias
+
+Perkiraan 4–5 menit (bukan batas waktu paksa).
 
 Sampling bias merupakan kecenderungan penyimpangan hasil akibat proses pemilihan sampel yang secara sistematis lebih mewakili sebagian anggota populasi daripada anggota lainnya. Penyimpangan menjadi relevan ketika perbedaan keterwakilan berkaitan dengan karakteristik yang diteliti. Karena itu, penilaian bias harus mempertimbangkan tujuan penelitian dan cara responden diperoleh, bukan hanya nama teknik sampling.
 
@@ -59,11 +63,13 @@ Voluntary response bias dapat muncul pada undangan terbuka ketika orang dengan p
 
 Bias akibat pertanyaan survei berbeda dari masalah pemilihan responden. Pertanyaan yang menggiring atau membingungkan dapat memengaruhi jawaban bahkan ketika sampel dipilih dengan baik. Dengan demikian, suatu teknik tidak otomatis menghasilkan bias dalam setiap situasi, dan tidak ada nama teknik yang menggantikan pemeriksaan terhadap seluruh proses pengumpulan data.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Apa perbedaan mekanisme antara jajak pendapat terbuka yang diikuti secara sukarela dan survei terhadap mahasiswa terpilih yang sebagian tidak memberikan jawaban?
 
 ## 3. Dampak Sampling Bias terhadap Hasil Penelitian
+
+Perkiraan 4–5 menit (bukan batas waktu paksa).
 
 Estimasi menggunakan informasi dari sampel untuk memperkirakan karakteristik populasi, seperti persentase mahasiswa yang mengeluhkan transportasi. Persentase gabungan dipengaruhi oleh tingkat keluhan dalam setiap kelompok serta komposisi kelompok yang menjawab. Ketimpangan komposisi perlu diperhatikan apabila kelompok-kelompok tersebut memiliki pengalaman yang berbeda.
 
@@ -72,7 +78,7 @@ Dalam contoh hipotetis berikut, populasi terdiri atas 1.000 mahasiswa dan survei
 Komposisi populasi dan responden dalam survei transportasi hipotetis.
 
 | Tempat tinggal | Populasi | % populasi | Responden | % responden | Responden mengeluh |
-| --- | --- | --- | --- | --- | --- |
+|---|---|---|---|---|---|
 | Jauh | 600 | 60% | 40 | 20% | 30 |
 | Dekat | 400 | 40% | 160 | 80% | 40 |
 | Total | 1.000 | 100% | 200 | 100% | 70 |
@@ -91,11 +97,13 @@ Sampling variation adalah perbedaan hasil karena kebetulan ketika sampel berbeda
 
 Dalam sampling acak yang dirancang dengan baik, memperbesar sampel umumnya mengurangi variasi acak. Akan tetapi, menambah responden dari saluran yang tetap melewatkan kelompok tertentu tidak otomatis menghilangkan bias. Peneliti perlu memeriksa karakteristik responden, kelompok yang tidak terjangkau, dan pola tidak menjawab sebelum menyamakan persentase responden dengan persentase populasi.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Mengapa 35% dapat menjadi ringkasan yang benar untuk responden, tetapi belum tentu menjadi perkiraan yang baik untuk populasi? Asumsi apa yang diperlukan untuk perhitungan 55%?
 
 ## 4. Evaluasi Hasil Survei
+
+Perkiraan 4–6 menit (bukan batas waktu paksa).
 
 Evaluasi survei dimulai dengan menentukan populasi sasaran dari pertanyaan atau klaim dalam laporan. Periksa kelompok, tempat, dan waktu yang dimaksud. Pernyataan tentang seluruh mahasiswa, misalnya, memerlukan dasar yang lebih luas daripada pernyataan tentang mahasiswa pengguna satu fasilitas. Kesimpulan harus dibedakan dari deskripsi orang yang kebetulan memberikan jawaban.
 
@@ -113,36 +121,53 @@ Secara berurutan, tentukan populasi sasaran, cocokkan kerangka sampelnya, telaah
 
 Batas kesimpulan ditelaah melalui seluruh rangkaian pengumpulan data.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Untuk survei laboratorium tersebut, tuliskan satu kesimpulan yang didukung data dan dua perbaikan rancangan beserta mekanisme bias yang ingin dikurangi.
 
 ## Glosarium
 
-| Istilah | Penjelasan |
-|---|---|
-| Populasi | Keseluruhan unit yang menjadi sasaran penelitian; batas kelompok, tempat, dan waktunya perlu dijelaskan. |
-| Sampel | Sebagian unit populasi yang dipilih untuk dipelajari. Dalam laporan, bedakan unit yang dipilih dan unit yang akhirnya memberikan data. |
-| Populasi sasaran | Kelompok yang ingin dicakup oleh kesimpulan penelitian. |
-| Kerangka sampel | Daftar atau sumber operasional yang digunakan untuk memilih anggota populasi. Kelengkapannya memengaruhi siapa yang dapat dijangkau. |
-| Sampel terpilih | Unit yang benar-benar dipilih atau diundang untuk mengikuti pengumpulan data. |
-| Responden akhir | Unit yang akhirnya memberikan jawaban atau data setelah proses pemilihan dan perekrutan. |
-| Representativitas | Keterwakilan karakteristik populasi yang relevan dengan pertanyaan penelitian di dalam sampel. |
-| Generalisasi | Perluasan kesimpulan dari unit yang diamati kepada populasi sasaran, dengan mempertimbangkan dasar pemilihan dan keterbatasan data. |
-| Sampling bias | Kecenderungan penyimpangan karena proses pemilihan secara sistematis lebih mewakili sebagian anggota populasi dan berkaitan dengan karakteristik yang diteliti. |
-| Sampling probabilitas | Pemilihan dengan mekanisme acak dan peluang terpilih yang diketahui serta lebih besar dari nol bagi anggota yang tercakup. |
-| Sampling nonprobabilitas | Pemilihan yang tidak memberikan dasar peluang terpilih setiap anggota seperti pada sampling probabilitas, misalnya berdasarkan akses atau kesediaan. |
-| Simple random sampling | Pemilihan yang memberi setiap kemungkinan sampel berukuran tertentu peluang yang sama. |
-| Stratified sampling | Pembagian populasi ke dalam strata, diikuti pemilihan acak dari setiap strata; alokasi dapat mengikuti proporsi populasi. |
-| Convenience sampling | Pemilihan unit yang mudah dijangkau; risikonya bergantung pada hubungan kemudahan akses dengan topik penelitian. |
-| Undercoverage | Keadaan ketika sebagian kelompok populasi tidak cukup tercakup dalam kerangka atau saluran perekrutan. |
-| Voluntary response bias | Bias yang dapat muncul ketika kecenderungan mengikuti undangan terbuka berkaitan dengan pendapat atau pengalaman yang diteliti. |
-| Nonresponse bias | Bias yang dapat muncul ketika unit terpilih yang tidak menjawab berbeda secara relevan dari unit yang menjawab. |
-| Sampling variation | Perbedaan hasil karena kebetulan ketika sampel berbeda diambil dengan prosedur yang sama. |
-| Bias sistematis | Kecenderungan mekanisme pengumpulan data menggeser hasil ke arah tertentu, yang tidak otomatis hilang ketika sampel diperbesar. |
-| Estimasi | Penggunaan informasi sampel untuk memperkirakan suatu karakteristik populasi. |
+**Populasi** ? Keseluruhan unit yang menjadi sasaran penelitian; batas kelompok, tempat, dan waktunya perlu dijelaskan.
 
-## Referensi konseptual
+**Sampel** ? Sebagian unit populasi yang dipilih untuk dipelajari. Dalam laporan, bedakan unit yang dipilih dan unit yang akhirnya memberikan data.
+
+**Populasi sasaran** ? Kelompok yang ingin dicakup oleh kesimpulan penelitian.
+
+**Kerangka sampel** ? Daftar atau sumber operasional yang digunakan untuk memilih anggota populasi. Kelengkapannya memengaruhi siapa yang dapat dijangkau.
+
+**Sampel terpilih** ? Unit yang benar-benar dipilih atau diundang untuk mengikuti pengumpulan data.
+
+**Responden akhir** ? Unit yang akhirnya memberikan jawaban atau data setelah proses pemilihan dan perekrutan.
+
+**Representativitas** ? Keterwakilan karakteristik populasi yang relevan dengan pertanyaan penelitian di dalam sampel.
+
+**Generalisasi** ? Perluasan kesimpulan dari unit yang diamati kepada populasi sasaran, dengan mempertimbangkan dasar pemilihan dan keterbatasan data.
+
+**Sampling bias** ? Kecenderungan penyimpangan karena proses pemilihan secara sistematis lebih mewakili sebagian anggota populasi dan berkaitan dengan karakteristik yang diteliti.
+
+**Sampling probabilitas** ? Pemilihan dengan mekanisme acak dan peluang terpilih yang diketahui serta lebih besar dari nol bagi anggota yang tercakup.
+
+**Sampling nonprobabilitas** ? Pemilihan yang tidak memberikan dasar peluang terpilih setiap anggota seperti pada sampling probabilitas, misalnya berdasarkan akses atau kesediaan.
+
+**Simple random sampling** ? Pemilihan yang memberi setiap kemungkinan sampel berukuran tertentu peluang yang sama.
+
+**Stratified sampling** ? Pembagian populasi ke dalam strata, diikuti pemilihan acak dari setiap strata; alokasi dapat mengikuti proporsi populasi.
+
+**Convenience sampling** ? Pemilihan unit yang mudah dijangkau; risikonya bergantung pada hubungan kemudahan akses dengan topik penelitian.
+
+**Undercoverage** ? Keadaan ketika sebagian kelompok populasi tidak cukup tercakup dalam kerangka atau saluran perekrutan.
+
+**Voluntary response bias** ? Bias yang dapat muncul ketika kecenderungan mengikuti undangan terbuka berkaitan dengan pendapat atau pengalaman yang diteliti.
+
+**Nonresponse bias** ? Bias yang dapat muncul ketika unit terpilih yang tidak menjawab berbeda secara relevan dari unit yang menjawab.
+
+**Sampling variation** ? Perbedaan hasil karena kebetulan ketika sampel berbeda diambil dengan prosedur yang sama.
+
+**Bias sistematis** ? Kecenderungan mekanisme pengumpulan data menggeser hasil ke arah tertentu, yang tidak otomatis hilang ketika sampel diperbesar.
+
+**Estimasi** ? Penggunaan informasi sampel untuk memperkirakan suatu karakteristik populasi.
+
+## Referensi
 
 - [OpenStax Introductory Statistics 2e — 1.1 Definitions of Statistics, Probability, and Key Terms](https://openstax.org/books/introductory-statistics-2e/pages/1-1-definitions-of-statistics-probability-and-key-terms)
 - [OpenStax Introductory Statistics 2e — 1.2 Data, Sampling, and Variation in Data and Sampling](https://openstax.org/books/introductory-statistics-2e/pages/1-2-data-sampling-and-variation-in-data-and-sampling)
@@ -162,6 +187,8 @@ Hubungan antara dua variabel dapat dipelajari melalui pasangan pengamatan, grafi
 
 ## 1. Variabel dan Scatter Plot
 
+Perkiraan 3–4 menit (bukan batas waktu paksa).
+
 Variabel adalah karakteristik yang nilainya dapat berbeda antarunit pengamatan. Contohnya meliputi waktu latihan, jumlah langkah, suhu, dan skor tes. Ketika hubungan dua variabel dipelajari, kedua nilai perlu berasal dari unit yang sama atau pasangan yang memang sesuai. Menggabungkan jam latihan seseorang dengan skor orang lain akan menghasilkan pasangan yang tidak menggambarkan hubungan yang hendak dipelajari.
 
 Scatter plot adalah grafik untuk menampilkan pengamatan berpasangan. Variabel X diletakkan pada sumbu mendatar dan variabel Y pada sumbu tegak. Nama serta satuan sumbu menentukan cara membacanya. Jika X adalah jam latihan per minggu dan Y adalah skor tes, titik (4, 65) menunjukkan seorang peserta yang berlatih empat jam dan memperoleh skor 65. Pemilihan sumbu tidak dengan sendirinya menetapkan sebab-akibat.
@@ -178,11 +205,13 @@ Apabila titik tersebar tanpa arah linear yang jelas, hubungan linear mungkin lem
 
 Outlier adalah pengamatan yang menyimpang dari pola umum. Pengamatan semacam ini dapat memengaruhi ringkasan hubungan sehingga perlu diperiksa konteks serta ketepatan pengukurannya, bukan langsung dibuang. Secara keseluruhan, pembacaan scatter plot mencakup pasangan dan satuan data, arah pola, kekuatan hubungan, bentuk nonlinear, serta titik yang menyimpang.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Apa informasi yang diwakili satu titik pada scatter plot? Mengapa korelasi linear yang kecil belum meniadakan kemungkinan hubungan berbentuk U?
 
 ## 2. Korelasi dan Kausalitas
+
+Perkiraan 4–5 menit (bukan batas waktu paksa).
 
 Korelasi menyatakan hubungan statistik antara variabel: nilai suatu variabel mempunyai pola keterkaitan dengan nilai variabel lain. Dalam pembahasan hubungan linear, perhatian diarahkan pada arah dan kekuatan pola garis lurus. Pola tersebut meringkas kecenderungan dalam data; pola tidak mengharuskan setiap pengamatan memiliki nilai yang tepat sama dengan kecenderungan umum.
 
@@ -200,11 +229,13 @@ Penjelasan lain adalah adanya faktor ketiga, seperti motivasi awal untuk hidup s
 
 Hubungan statistik tetap berguna meskipun kesimpulan sebab-akibat belum dapat dibuat. Pola dapat membantu menggambarkan data, menyusun hipotesis, atau memperkirakan nilai pada kondisi yang sebanding. Regresi, secara konseptual, digunakan untuk meringkas hubungan dan membuat perkiraan. Namun, persamaan atau prediksi statistik saja tidak menggantikan bukti tentang mekanisme dan desain studi. Dalam membaca laporan, bedakan bahasa hubungan, seperti 'berkaitan dengan', dari bahasa kausal, seperti 'menyebabkan'.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Sebuah laporan menyebut pengguna aplikasi kebugaran lebih aktif. Tuliskan satu penjelasan yang melibatkan pengaruh aplikasi dan satu penjelasan dengan arah hubungan terbalik.
 
 ## 3. Confounding dan Desain Studi
+
+Perkiraan 4–5 menit (bukan batas waktu paksa).
 
 Confounding terjadi ketika pengaruh faktor yang sedang diteliti bercampur dengan pengaruh faktor lain sehingga penjelasan hubungan sulit dipisahkan. Confounding variable, atau faktor perancu, merupakan variabel yang dapat memberikan penjelasan alternatif terhadap hubungan tersebut. Penetapannya memerlukan alasan tentang hubungan dan urutan waktu; tidak setiap variabel tambahan otomatis merupakan faktor perancu.
 
@@ -223,17 +254,19 @@ Random sampling berbeda dari random assignment. Random sampling memilih unit dar
 Perbedaan tujuan dua jenis pengacakan.
 
 | Prosedur | Tahap yang diacak | Tujuan utama |
-| --- | --- | --- |
+|---|---|---|
 | Random sampling | Pemilihan unit dari populasi | Mendukung dasar keterwakilan dan generalisasi |
 | Random assignment | Pembagian peserta ke kondisi studi | Mengurangi perbedaan awal sistematis antarkondisi |
 
 Kesimpulan kausal juga bergantung pada pelaksanaan studi. Pengukuran hasil harus sebanding, perlakuan harus dijalankan sesuai rancangan, dan peserta yang keluar dari studi perlu diperhatikan. Random assignment tidak otomatis memperbaiki sampel yang tidak mewakili populasi. Sebaliknya, sampel acak tidak dengan sendirinya menghilangkan confounding pada perbandingan observasional. Karena itu, mutu desain dan batas kesimpulan perlu dinilai secara terpisah.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Jika peserta dipilih secara acak dari kampus tetapi memilih sendiri penggunaan aplikasi, prosedur pengacakan apa yang sudah dilakukan dan masalah apa yang masih perlu diperiksa?
 
 ## 4. Interpretasi Hasil Studi
+
+Perkiraan 4–6 menit (bukan batas waktu paksa).
 
 Perbandingan dua kelompok dapat diringkas melalui rata-rata hasil masing-masing kelompok. Rata-rata dihitung dengan menjumlahkan nilai seluruh anggota kelompok, kemudian membaginya dengan jumlah anggota yang diamati. Dua kelompok dapat mempunyai rata-rata berbeda meskipun beberapa nilai anggotanya saling tumpang tindih. Agar perbandingan bermakna, definisi hasil, satuan, periode pengamatan, dan cara pengukurannya perlu sebanding. Selisih yang teramati belum dengan sendirinya menjelaskan penyebab perbedaan.
 
@@ -242,7 +275,7 @@ Sebuah studi hipotetis mengamati 120 mahasiswa. Pengguna aplikasi kebugaran berj
 Rata-rata aktivitas harian dalam studi hipotetis terhadap 120 mahasiswa.
 
 | Kelompok | Rata-rata langkah per hari | Penentuan penggunaan aplikasi |
-| --- | --- | --- |
+|---|---|---|
 | Menggunakan aplikasi | 8.000 | Pilihan peserta |
 | Tidak menggunakan aplikasi | 6.000 | Pilihan peserta |
 
@@ -258,36 +291,53 @@ Klaim 'aplikasi meningkatkan aktivitas sebesar 2.000 langkah' lebih kuat daripad
 
 Bukti kausal yang lebih baik dapat diperoleh melalui eksperimen dengan random assignment, kondisi pembanding yang sebanding, dan pengukuran aktivitas awal. Kedua kelompok perlu diukur dengan cara serta periode yang sama, disertai pencatatan kepatuhan dan peserta yang keluar. Saat mengevaluasi laporan, periksa hasil yang benar-benar diamati, cara kelompok terbentuk, penjelasan alternatif, serta kemampuan desain untuk membedakan penjelasan tersebut. Generalisasi tetap memerlukan penilaian atas populasi dan pemilihan peserta.
 
-**Pertanyaan refleksi**
+**Pikirkan sejenak**
 
 Tuliskan kembali klaim peningkatan 2.000 langkah agar sesuai dengan studi observasional tersebut. Informasi awal apa yang membantu menilai penjelasan alternatifnya?
 
 ## Glosarium
 
-| Istilah | Penjelasan |
-|---|---|
-| Variabel | Karakteristik yang nilainya dapat berbeda antarunit pengamatan, seperti waktu latihan, jumlah langkah, atau skor tes. |
-| Pengamatan berpasangan | Dua nilai variabel yang berasal dari unit yang sama atau pasangan yang memang sesuai untuk dibandingkan. |
-| Scatter plot | Grafik pasangan nilai X dan Y; satu titik mewakili satu pengamatan berpasangan. |
-| Pola positif | Kecenderungan nilai X yang lebih tinggi disertai nilai Y yang lebih tinggi. |
-| Pola negatif | Kecenderungan nilai X yang lebih tinggi disertai nilai Y yang lebih rendah. |
-| Kekuatan hubungan linear | Kerapatan titik mengikuti pola garis lurus yang tidak mendatar; berbeda dari arah dan kemiringan hubungan. |
-| Hubungan nonlinear | Keterkaitan yang tidak mengikuti pola garis lurus, misalnya pola berbentuk U. |
-| Outlier | Pengamatan yang menyimpang dari pola umum dan perlu diperiksa konteks serta ketepatan pengukurannya. |
-| Korelasi | Hubungan statistik antarvariabel. Arah dan kekuatannya tidak dengan sendirinya membuktikan sebab-akibat. |
-| Kausalitas | Hubungan sebab-akibat ketika perubahan suatu faktor menghasilkan perubahan pada faktor lain. |
-| Arah hubungan terbalik | Kemungkinan bahwa arah sebab-akibat berbeda dari dugaan awal, misalnya aktivitas yang sudah tinggi mendorong penggunaan aplikasi. |
-| Confounding | Keadaan ketika pengaruh faktor yang diteliti bercampur dengan faktor lain sehingga penjelasan hubungan sulit dipisahkan. |
-| Confounding variable | Faktor perancu yang dapat menjelaskan hubungan melalui pengaruh atau keterkaitan yang masuk akal dengan variabel yang diamati. |
-| Studi observasional | Studi yang mengamati keadaan tanpa peneliti menetapkan perlakuan yang sedang dibandingkan. |
-| Eksperimen | Studi yang menetapkan perlakuan dan mengamati hasilnya; pengacakan pembagian kondisi dapat memperkuat evaluasi pengaruh perlakuan. |
-| Random sampling | Pemilihan unit dari populasi menggunakan mekanisme acak; berkaitan dengan dasar keterwakilan dan generalisasi. |
-| Random assignment | Pembagian peserta secara acak ke kondisi perlakuan atau pembanding untuk mengurangi perbedaan awal yang sistematis. |
-| Self-selection | Pemilihan keterlibatan oleh peserta sendiri yang dapat menghasilkan perbedaan karakteristik awal antarkelompok. |
-| Perbedaan rata-rata | Selisih ringkasan rata-rata dua kelompok; dalam studi observasional tidak otomatis sama dengan efek kausal. |
-| Efek kausal | Perubahan hasil yang dapat diatribusikan pada suatu perlakuan, dengan membedakannya dari penjelasan alternatif. |
+**Variabel** ? Karakteristik yang nilainya dapat berbeda antarunit pengamatan, seperti waktu latihan, jumlah langkah, atau skor tes.
 
-## Referensi konseptual
+**Pengamatan berpasangan** ? Dua nilai variabel yang berasal dari unit yang sama atau pasangan yang memang sesuai untuk dibandingkan.
+
+**Scatter plot** ? Grafik pasangan nilai X dan Y; satu titik mewakili satu pengamatan berpasangan.
+
+**Pola positif** ? Kecenderungan nilai X yang lebih tinggi disertai nilai Y yang lebih tinggi.
+
+**Pola negatif** ? Kecenderungan nilai X yang lebih tinggi disertai nilai Y yang lebih rendah.
+
+**Kekuatan hubungan linear** ? Kerapatan titik mengikuti pola garis lurus yang tidak mendatar; berbeda dari arah dan kemiringan hubungan.
+
+**Hubungan nonlinear** ? Keterkaitan yang tidak mengikuti pola garis lurus, misalnya pola berbentuk U.
+
+**Outlier** ? Pengamatan yang menyimpang dari pola umum dan perlu diperiksa konteks serta ketepatan pengukurannya.
+
+**Korelasi** ? Hubungan statistik antarvariabel. Arah dan kekuatannya tidak dengan sendirinya membuktikan sebab-akibat.
+
+**Kausalitas** ? Hubungan sebab-akibat ketika perubahan suatu faktor menghasilkan perubahan pada faktor lain.
+
+**Arah hubungan terbalik** ? Kemungkinan bahwa arah sebab-akibat berbeda dari dugaan awal, misalnya aktivitas yang sudah tinggi mendorong penggunaan aplikasi.
+
+**Confounding** ? Keadaan ketika pengaruh faktor yang diteliti bercampur dengan faktor lain sehingga penjelasan hubungan sulit dipisahkan.
+
+**Confounding variable** ? Faktor perancu yang dapat menjelaskan hubungan melalui pengaruh atau keterkaitan yang masuk akal dengan variabel yang diamati.
+
+**Studi observasional** ? Studi yang mengamati keadaan tanpa peneliti menetapkan perlakuan yang sedang dibandingkan.
+
+**Eksperimen** ? Studi yang menetapkan perlakuan dan mengamati hasilnya; pengacakan pembagian kondisi dapat memperkuat evaluasi pengaruh perlakuan.
+
+**Random sampling** ? Pemilihan unit dari populasi menggunakan mekanisme acak; berkaitan dengan dasar keterwakilan dan generalisasi.
+
+**Random assignment** ? Pembagian peserta secara acak ke kondisi perlakuan atau pembanding untuk mengurangi perbedaan awal yang sistematis.
+
+**Self-selection** ? Pemilihan keterlibatan oleh peserta sendiri yang dapat menghasilkan perbedaan karakteristik awal antarkelompok.
+
+**Perbedaan rata-rata** ? Selisih ringkasan rata-rata dua kelompok; dalam studi observasional tidak otomatis sama dengan efek kausal.
+
+**Efek kausal** ? Perubahan hasil yang dapat diatribusikan pada suatu perlakuan, dengan membedakannya dari penjelasan alternatif.
+
+## Referensi
 
 - [OpenStax Introductory Statistics 2e — 12.2 Scatter Plots](https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots)
 - [OpenStax Introductory Statistics 2e — 12.3 The Regression Equation (konsep hubungan dan prediksi)](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation)
